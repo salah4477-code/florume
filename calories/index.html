@@ -124,6 +124,12 @@ ul.list .k{font-weight:700;white-space:nowrap}
 <div><label for="iKcal">السعرات</label><input id="iKcal" type="number" inputmode="decimal" min="0" step="any" placeholder="تلقائي"></div>
 <div><label for="iMeal">الوجبة</label><select id="iMeal"><option value="b">فطار</option><option value="l">غدا</option><option value="d">عشا</option><option value="s">سناك</option></select></div>
 <div style="grid-column:span 2;align-self:end" class="hint" id="iMac"></div>
+<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+<div><label for="iP">بروتين (جم)</label><input id="iP" type="number" inputmode="decimal" min="0" step="any" placeholder="اختياري"></div>
+<div><label for="iC">كارب (جم)</label><input id="iC" type="number" inputmode="decimal" min="0" step="any" placeholder="اختياري"></div>
+<div><label for="iF">دهون (جم)</label><input id="iF" type="number" inputmode="decimal" min="0" step="any" placeholder="اختياري"></div>
+</div>
+<p class="hint" style="grid-column:1/-1;margin:0">اكتب الأرقام للكمية اللي أكلتها، من على ورقة المنتج مثلاً. لو سبت السعرات فاضية بتتحسب منهم.</p>
 <div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap">
 <button class="pri" type="submit">أضف</button>
 <button type="button" id="bAi" hidden>احسب سعراته بالذكاء الاصطناعي</button>
@@ -261,7 +267,9 @@ function fillList(){$('foods').innerHTML=allFoods().map(f=>'<option value="'+esc
 function autoK(){
   const f=lookup($('iName').value),a=+$('iAmt').value;
   $('iKcal').placeholder=f&&a?fmt(f[1]*a/100):'تلقائي';
-  $('iMac').textContent=f&&a&&f[2]!=null?'بروتين '+g(f[2]*a/100)+' · كارب '+g(f[3]*a/100)+' · دهون '+g(f[4]*a/100)+' جم':'';
+  const has=f&&a&&f[2]!=null;
+  [['iP',2],['iC',3],['iF',4]].forEach(([id,j])=>$(id).placeholder=has?g(f[j]*a/100):'اختياري');
+  $('iMac').textContent='';
   $('bAi').hidden=!ai||!$('iName').value.trim()||!!f;
 }
 function renderDay(){
@@ -311,14 +319,26 @@ $('fAdd').addEventListener('submit',e=>{
   if(!name||!amt){$('addMsg').textContent='اكتب اسم الصنف ووزنه.';return}
   const f=lookup(name);
   let kc=$('iKcal').value===''?null:+$('iKcal').value;
+  const man={};[['p','iP'],['c','iC'],['f','iF']].forEach(([k,id])=>{if($(id).value!=='')man[k]=+$(id).value});
+  const hasM=Object.keys(man).length>0,known=f&&f[2]!=null;
+  const auto=j=>known?f[j]*amt/100:0;
+  const m=hasM||known?{p:+(man.p??auto(2)).toFixed(1),c:+(man.c??auto(3)).toFixed(1),f:+(man.f??auto(4)).toFixed(1)}:{};
+  if(kc==null&&!f&&hasM)kc=m.p*4+m.c*4+m.f*9;
   if(kc==null&&!f){$('addMsg').textContent='الصنف ده مش عندي. اكتب سعراته بإيدك'+(ai?' أو دوس "احسب سعراته بالذكاء الاصطناعي".':'.');return}
   if(kc==null)kc=f[1]*amt/100;
-  else if(!f){const p={...prof()};p.foods=[...(p.foods||[]),{n:name,k:Math.round(kc/amt*100),u:kind==='food'?'g':'ml'}];docs.profile=p;save('profile');}
-  const m=f&&f[2]!=null?{p:+(f[2]*amt/100).toFixed(1),c:+(f[3]*amt/100).toFixed(1),f:+(f[4]*amt/100).toFixed(1)}:{};
+  // صنف جديد، أو صنف من أصنافك مكانش ليه تفاصيل: يتحفظ لكل ١٠٠
+  const u=kind==='food'?'g':'ml',mineF=(prof().foods||[]).find(x=>x.n===name&&x.u===u);
+  if(!f||(mineF&&mineF.p==null&&hasM)){
+    const p={...prof()},per=v=>+(v/amt*100).toFixed(1);
+    const rec={n:name,k:Math.round((f&&$('iKcal').value===''?f[1]*amt/100:kc)/amt*100),u,...(hasM?{p:per(m.p),c:per(m.c),f:per(m.f)}:{})};
+    p.foods=[...(p.foods||[]).filter(x=>!(x.n===name&&x.u===u)),rec];docs.profile=p;save('profile');
+  }
+  const est=hasM?m.p*4+m.c*4+m.f*9:0,warn=hasM&&kc>40&&Math.abs(est-kc)/kc>.25;
   const k=key(cur),d=ensure(k);
   d.items=[...d.items,{id:uidGen(),kind,name,amt,unit:kind==='food'?'g':'ml',kcal:Math.round(kc),meal:$('iMeal').value,...m}];
   save('d'+k);
-  $('iName').value=$('iAmt').value=$('iKcal').value='';$('addMsg').textContent='';
+  $('iName').value=$('iAmt').value=$('iKcal').value=$('iP').value=$('iC').value=$('iF').value='';
+  $('addMsg').textContent=warn?'اتسجل. خد بالك: البروتين والكارب والدهون اللي كتبتهم بيطلعوا حوالي '+fmt(est)+' سعر، والسعرات المكتوبة '+fmt(kc)+'. راجع الأرقام.':'';
   fillList();autoK();renderAll();$('iName').focus();
 });
 ['input','change'].forEach(ev=>{$('iName').addEventListener(ev,autoK);$('iAmt').addEventListener(ev,autoK)});
