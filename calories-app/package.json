@@ -1,0 +1,11 @@
+{
+  "name": "soraaty-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Android wrapper for the daily calorie tracker in ../calories",
+  "dependencies": {
+    "@capacitor/android": "6.2.4",
+    "@capacitor/cli": "6.2.4",
+    "@capacitor/core": "6.2.4"
+  }
+}

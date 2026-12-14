@@ -347,7 +347,12 @@ body{font-variant-numeric:tabular-nums}
 <ul class="list wt" id="wList"></ul>
 </div>
 <div class="card"><h2>أصناف ضفتها بنفسك</h2><p class="hint">أي صنف تكتب سعراته بإيدك أو يتحسب بالذكاء الاصطناعي بيتحفظ هنا ويظهر في الاقتراحات.</p><ul class="list" id="myFoods"></ul></div>
-<div class="card"><h2>الحفظ</h2><p class="hint" id="store"></p></div>
+<div class="card"><h2>الحفظ والنسخة الاحتياطية</h2><p class="hint" id="store"></p>
+<p class="hint">عشان تنقل بياناتك لموبايل تاني أو للأبلكيشن: دوس "انسخ بياناتي"، وفي المكان التاني الصقها في الخانة ودوس "استرجع".</p>
+<div class="acts"><button type="button" class="ghost" id="bCopy">انسخ بياناتي</button></div>
+<textarea id="bTxt" rows="3" placeholder="الصق النسخة الاحتياطية هنا" style="width:100%;margin-top:10px;border:1.5px solid var(--line);background:var(--soft);border-radius:14px;padding:10px;font:14px monospace;color:var(--ink);direction:ltr"></textarea>
+<div class="acts" style="margin-top:8px"><button type="button" class="ghost" id="bRest">استرجع</button></div>
+<p class="msg" id="bMsg"></p></div>
 </section>
 </main>
 <div class="toast" id="toast" hidden role="status"><span id="toastT"></span><button id="toastU" hidden>تراجع</button></div>
@@ -721,6 +726,23 @@ function renderWeights(){
 $('wList').addEventListener('click',e=>{const d=e.target.dataset.w;if(!d)return;docs.weights={list:wlog().filter(x=>x.d!==d)};save('weights');renderAll()});
 $('wRemB').addEventListener('click',()=>{go('me');history.replaceState(null,'','#me');$('pW').focus();$('pW').select()});
 $('myFoods').addEventListener('click',e=>{const i=e.target.dataset.f;if(i==null)return;const p={...prof()};p.foods=p.foods.filter((_,j)=>j!=i);docs.profile=p;save('profile');fillList();renderMe()});
+
+// ---- النسخة الاحتياطية ----
+$('bCopy').addEventListener('click',async()=>{
+  const t=JSON.stringify({app:'calories',v:1,docs});
+  try{await navigator.clipboard.writeText(t);$('bMsg').textContent='اتنسخت ('+Object.keys(docs).length+' عنصر). روح للمكان التاني والصقها في الخانة.'}
+  catch(e){$('bTxt').value=t;$('bTxt').select();$('bMsg').textContent='النسخ التلقائي مش متاح هنا؛ البيانات في الخانة، علّمها كلها وانسخها بإيدك.'}
+});
+$('bRest').addEventListener('click',()=>{
+  let o;try{o=JSON.parse($('bTxt').value.trim())}catch(e){$('bMsg').textContent='النص ده مش نسخة احتياطية سليمة.';return}
+  const inc=o&&o.app==='calories'&&o.docs&&typeof o.docs==='object'?o.docs:null;
+  if(!inc){$('bMsg').textContent='النص ده مش نسخة احتياطية من البرنامج.';return}
+  let n=0;for(const [id,v] of Object.entries(inc)){if(!/^(profile|weights|d\d{4}-\d\d-\d\d)$/.test(id)||!v||typeof v!=='object')continue;
+    if(id==='profile'&&docs.profile){const a=docs.profile.foods||[],b=v.foods||[];v.foods=[...a.filter(x=>!b.some(y=>y.n===x.n&&y.u===x.u)),...b];v.pcs={...(docs.profile.pcs||{}),...(v.pcs||{})}}
+    if(id==='weights'&&docs.weights){const m={};for(const x of [...docs.weights.list,...(v.list||[])])m[x.d]=x;v.list=Object.values(m)}
+    docs[id]=JSON.parse(JSON.stringify(v));save(id);n++}
+  $('bTxt').value='';$('bMsg').textContent='اترجع '+n+' عنصر.';fillList();renderAll();
+});
 
 // ---- تبويبات ----
 const tabs=[...document.querySelectorAll('nav button')];

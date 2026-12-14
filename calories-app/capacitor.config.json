@@ -1,0 +1,6 @@
+{
+  "appId": "app.soraaty.calories",
+  "appName": "سعراتي",
+  "webDir": "www",
+  "android": { "backgroundColor": "#f6f4f1" }
+}
