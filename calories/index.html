@@ -232,7 +232,7 @@ const today=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth()
 const DN=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
 const MN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const dl=d=>DN[d.getDay()]+' '+d.getDate().toLocaleString('ar-EG')+' '+MN[d.getMonth()];
-const weekStart=d=>addD(d,-((d.getDay()+1)%7)); // الأسبوع يبدأ السبت
+const weekStart=d=>addD(d,-((d.getDay()+6)%7)); // الأسبوع يبدأ الاتنين
 
 let docs={};   // "d2026-12-14" -> يوم، "profile" -> بياناتي
 let store=null,uid=null,kind='food',cur=today(),wk=weekStart(today()),mo=new Date(today().getFullYear(),today().getMonth(),1);
