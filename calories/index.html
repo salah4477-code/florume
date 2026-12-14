@@ -336,12 +336,14 @@ $('dNext').addEventListener('click',()=>{if(cur<today()){cur=addD(cur,1);renderD
 $('dToday').addEventListener('click',()=>{cur=today();renderDay()});
 
 $('eName').innerHTML=ACT.map((a,i)=>'<option value="'+i+'">'+a[0]+'</option>').join('');
-const exAuto=()=>{const a=ACT[$('eName').value],m=+$('eMin').value;$('eKcal').placeholder=a[1]&&m?fmt(a[1]*prof().w*m/60):'تلقائي'};
+// سعرات الرياضة الزيادة عن حرق الراحة (المحسوب أصلاً في الحرق الأساسي): (MET − 1) × الوزن × الساعات
+const exK=(a,m)=>Math.max(0,a[1]-1)*prof().w*m/60;
+const exAuto=()=>{const a=ACT[$('eName').value],m=+$('eMin').value;$('eKcal').placeholder=a[1]&&m?fmt(exK(a,m)):'تلقائي'};
 ['eName','eMin'].forEach(i=>$(i).addEventListener('input',exAuto));
 $('fEx').addEventListener('submit',e=>{
   e.preventDefault();
   const a=ACT[$('eName').value],m=+$('eMin').value||0;
-  const kc=$('eKcal').value!==''?+$('eKcal').value:a[1]*prof().w*m/60;
+  const kc=$('eKcal').value!==''?+$('eKcal').value:exK(a,m);
   if(!kc)return;
   const k=key(cur),d=ensure(k);
   d.ex=[...d.ex,{id:uidGen(),name:a[0],min:m,kcal:Math.round(kc)}];
