@@ -80,6 +80,15 @@ ul.list .k{font-weight:700;white-space:nowrap}
 .mm{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut);margin-bottom:4px}
 .mm b{color:var(--ink)}.mm .o{color:var(--red)}
 .chip{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:4px}
+.rem{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--gold);color:#1d1a16;border-radius:16px;padding:12px 16px;margin-bottom:14px;font-weight:600}
+.rem[hidden]{display:none}
+.rem span{flex:1;min-width:12em}
+.rem button{background:#1d1a16;color:#fff;border:0;font-weight:700}
+.wt li .k{min-width:4.5em;text-align:left}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}
+.cmp div{border:1px solid var(--line);border-radius:12px;padding:10px}
+.cmp b{display:block;font-size:24px;line-height:1.2}
+.cmp span{color:var(--mut);font-size:14px}
 @media(max-width:560px){.plan{grid-template-columns:1fr}.mac{grid-template-columns:4em minmax(0,1fr) 6.8em}}
 @media(max-width:560px){.row{grid-template-columns:1fr 1fr}.row>:first-child{grid-column:1/-1}.big div{padding:10px}.bars .b{grid-template-columns:5.5em minmax(0,1fr) 5.5em}}
 @media(prefers-reduced-motion:no-preference){.bars i{transition:width .3s}}
@@ -97,6 +106,7 @@ ul.list .k{font-weight:700;white-space:nowrap}
 <button data-t="me" aria-selected="false">بياناتي</button>
 </nav></div></header>
 <main class="wrap">
+<div class="rem" id="wRem" hidden><span id="wRemT"></span><button id="wRemB">سجل وزنك</button></div>
 
 <section id="s-day" class="on">
 <div class="daybar">
@@ -189,6 +199,12 @@ ul.list .k{font-weight:700;white-space:nowrap}
 <div style="grid-column:1/-1"><button class="pri" type="submit">احفظ</button></div>
 </form>
 <p class="verdict" id="pRes"></p>
+</div>
+<div class="card"><h2>متابعة الوزن</h2>
+<p class="hint">كل ما تكتب وزنك فوق وتدوس احفظ بيتسجل هنا. هفكرك تتوزن كل ١٤ يوم، ويستحسن تتوزن الصبح بدري قبل الأكل.</p>
+<p class="verdict" id="wNextT"></p>
+<div id="wCmp"></div>
+<ul class="list wt" id="wList"></ul>
 </div>
 <div class="card"><h2>أصناف ضفتها بنفسك</h2><p class="hint">أي صنف تكتب سعراته بإيدك أو يتحسب بالذكاء الاصطناعي بيتحفظ هنا ويظهر في الاقتراحات.</p><ul class="list" id="myFoods"></ul></div>
 <div class="card"><h2>الحفظ</h2><p class="hint" id="store"></p></div>
@@ -441,15 +457,44 @@ $('fMe').addEventListener('submit',e=>{
   docs.profile=p;save('profile');
   // اليوم المفتوح ياخد الحرق الجديد
   const k=key(today());if(day(k)){day(k).base=baseNow();save('d'+k)}
+  // متابعة الوزن: يتسجل لو أول مرة، أو الوزن اتغير، أو جه معاده
+  const L=wlog(),last=L[L.length-1];
+  if(!last||last.w!==p.w||daysSince(last.d)>=EVERY){
+    docs.weights={list:[...L.filter(x=>x.d!==k),{d:k,w:p.w}]};save('weights');
+  }
   renderAll();
 });
+const EVERY=14;
+const wlog=()=>[...(docs.weights?.list||[])].sort((a,b)=>a.d<b.d?-1:1);
+const daysSince=k=>Math.round((today()-parse(k))/864e5);
+function renderWeights(){
+  const L=wlog(),last=L[L.length-1];
+  const due=!last||daysSince(last.d)>=EVERY;
+  $('wRem').hidden=!due;
+  $('wRemT').textContent=!last?'ابدأ متابعة الوزن: اكتب وزنك النهارده في بياناتي ودوس احفظ.':'جه معاد الميزان! آخر مرة اتوزنت من '+fmt(daysSince(last.d))+' يوم.';
+  $('wNextT').textContent=!last?'لسه مسجلتش وزن.':due?'معاد الوزن النهارده.':'الوزن الجاي: '+dl(addD(parse(last.d),EVERY))+' (بعد '+fmt(EVERY-daysSince(last.d))+' يوم).';
+  // مقارنة آخر فترة: النزول المتوقع من تسجيلك مقابل الفعلي
+  if(L.length>1){
+    const a=L[L.length-2],b=last,s=sum(parse(a.d),addD(parse(b.d),-1)),n=daysSince(a.d)-daysSince(b.d);
+    const exp=(s.i-s.o)/7700,act=b.w-a.w,kg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toLocaleString('ar-EG',{maximumFractionDigits:1})+' كجم';
+    let tip='';
+    if(s.n<n*.7)tip='سجلت أكلك في '+fmt(s.n)+' يوم بس من '+fmt(n)+'، فالمقارنة مش دقيقة.';
+    else if(act-exp>.7)tip='نزلت أقل من المتوقع بفرق واضح. غالباً حرقك الحقيقي أقل من المحسوب، أو فيه أكل مش متسجل. جرب تقلل درجة الحركة أو تزود العجز.';
+    else if(exp-act>.7)tip='نزلت أكتر من المتوقع. ممكن حرقك أعلى من المحسوب، فلو حاسس بتعب أو جوع جامد قلل العجز شوية.';
+    else tip='الأرقام ماشية مع بعض كويس، كمّل كده.';
+    $('wCmp').innerHTML='<div class="cmp"><div><span>المتوقع من تسجيلك ('+fmt(s.n)+' يوم)</span><b>'+kg(exp)+'</b></div><div><span>الفعلي على الميزان</span><b class="'+(act<=0?'out':'in')+'">'+kg(act)+'</b></div></div><p class="hint">'+esc(tip)+' تغيرات المية في الجسم ممكن تفرق كيلو زيادة أو نقص.</p>';
+  }else $('wCmp').innerHTML='';
+  $('wList').innerHTML=L.map((x,i)=>{const ch=i?x.w-L[i-1].w:null;return '<li><span class="n">'+dl(parse(x.d))+' '+parse(x.d).getFullYear().toLocaleString('ar-EG',{useGrouping:false})+(ch==null?'<small>البداية</small>':'<small class="'+(ch<=0?'out':'in')+'">'+(ch>0?'+':ch<0?'−':'')+Math.abs(ch).toLocaleString('ar-EG',{maximumFractionDigits:1})+' كجم</small>')+'</span><span class="k">'+x.w.toLocaleString('ar-EG')+' كجم</span><button class="x" data-w="'+x.d+'" aria-label="امسح">✕</button></li>'}).reverse().join('')+(L.length>1?'<li><span class="n"><b>الإجمالي من البداية</b></span><span class="k '+(last.w-L[0].w<=0?'out':'in')+'">'+(last.w-L[0].w>0?'+':last.w-L[0].w<0?'−':'')+Math.abs(last.w-L[0].w).toLocaleString('ar-EG',{maximumFractionDigits:1})+' كجم</span></li>':'');
+}
+$('wList').addEventListener('click',e=>{const d=e.target.dataset.w;if(!d)return;docs.weights={list:wlog().filter(x=>x.d!==d)};save('weights');renderAll()});
+$('wRemB').addEventListener('click',()=>{go('me');history.replaceState(null,'','#me');$('pW').focus();$('pW').select()});
 $('myFoods').addEventListener('click',e=>{const i=e.target.dataset.f;if(i==null)return;const p={...prof()};p.foods=p.foods.filter((_,j)=>j!=i);docs.profile=p;save('profile');fillList();renderMe()});
 
 // ---- تبويبات ----
 const tabs=[...document.querySelectorAll('nav button')];
 function go(t){tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));renderAll()}
 tabs.forEach(b=>b.addEventListener('click',()=>{go(b.dataset.t);if(location.hash!=='#'+b.dataset.t)history.replaceState(null,'','#'+b.dataset.t)}));
-function renderAll(){renderDay();renderWeek();renderMonth();renderYear();renderMe()}
+function renderAll(){renderDay();renderWeek();renderMonth();renderYear();renderMe();renderWeights()}
 
 // يقفل اليوم لوحده عند نص الليل
 let lastDay=key(today());
@@ -470,7 +515,7 @@ setStore('البيانات محفوظة على الجهاز ده بس لحد م�
     const timer=setTimeout(()=>setStore('الحساب بيتأخر في الرد؛ شغال على الجهاز مؤقتاً.'),10000);
     const snap=await db.collection('data/users/'+uid).get();
     clearTimeout(timer);
-    const remote={};snap.docs.forEach(s=>{const v=s.data();remote[s.id||(v.date?'d'+v.date:'profile')]=v});
+    const remote={};snap.docs.forEach(s=>{const v=s.data();remote[s.id||(v.date?'d'+v.date:v.list?'weights':'profile')]=v});
     store=db;
     // أي حاجة اتسجلت على الجهاز ومش على الحساب تترفع
     const local=docs;docs={...local,...remote};
