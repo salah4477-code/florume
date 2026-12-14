@@ -174,6 +174,11 @@ body{font-variant-numeric:tabular-nums}
 .sug button span{font-weight:600}
 .sug button small{color:var(--mut);white-space:nowrap}
 #iName{scroll-margin-top:76px}
+.lr{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px}
+.lr label{margin:0}
+.unit{display:inline-flex;background:var(--soft);border-radius:9px;padding:2px}
+.unit button{min-height:28px;padding:0 9px;border:0;border-radius:7px;background:none;font-size:12.5px;color:var(--mut);font-weight:600}
+.unit button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
 .ql{font-size:13px;color:var(--mut);font-weight:600;margin-bottom:6px}
 .seg svg{width:18px;height:18px;vertical-align:-3px;margin-inline-end:6px}
 .toast{position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#1a1a1e;color:#fff;border-radius:16px;padding:6px 6px 6px 16px;padding-inline-start:16px;display:flex;gap:14px;align-items:center;z-index:9;box-shadow:0 12px 32px rgba(0,0,0,.28);font-size:14.5px;width:max-content;max-width:calc(100% - 32px);animation:up .25s ease}
@@ -253,10 +258,11 @@ body{font-variant-numeric:tabular-nums}
 <div id="quickW"><div class="ql">أكلتها قبل كده، دوسة واحدة تضيفها</div><div class="quick" id="quick"></div></div>
 <form id="fAdd" class="row">
 <div><label for="iName">الصنف</label><input id="iName" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="مثلاً: فول مدمس" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false"><div class="sug" id="sug" role="listbox" hidden></div></div>
-<div><label for="iAmt" id="lAmt">الوزن (جرام)</label><input id="iAmt" type="number" inputmode="decimal" min="0" step="any"></div>
+<div><div class="lr"><label for="iAmt" id="lAmt">الكمية</label><span class="unit" id="iUnit" role="group" aria-label="الوحدة"><button type="button" data-u="w" aria-pressed="true" id="uW">جرام</button><button type="button" data-u="n" aria-pressed="false">عدد</button></span></div><input id="iAmt" type="number" inputmode="decimal" min="0" step="any"></div>
 <div><label for="iKcal">السعرات</label><input id="iKcal" type="number" inputmode="decimal" min="0" step="any" placeholder="تلقائي"></div>
 <div><label for="iMeal">الوجبة</label><select id="iMeal"><option value="b">فطار</option><option value="l">غدا</option><option value="d">عشا</option><option value="s">سناك</option></select></div>
-<div style="grid-column:span 2;align-self:end" class="hint" id="iMac"></div>
+<div id="iPcW" hidden><label for="iPc">وزن الواحدة (جرام)</label><input id="iPc" type="number" inputmode="decimal" min="0" step="any" placeholder="تقريباً"></div>
+<div style="grid-column:1/-1;margin:-2px 0 0;font-weight:600;color:var(--ink)" class="hint" id="iMac"></div>
 <details class="more"><summary>بروتين وكارب ودهون (اختياري)</summary>
 <div class="g3">
 <div><label for="iP">بروتين (جم)</label><input id="iP" type="number" inputmode="decimal" min="0" step="any" placeholder="اختياري"></div>
@@ -374,6 +380,21 @@ let docs={};   // "d2026-12-14" -> يوم، "profile" -> بياناتي
 let store=null,uid=null,kind='food',cur=today(),wk=weekStart(today()),mo=new Date(today().getFullYear(),today().getMonth(),1);
 let unlocked={};
 const prof=()=>({sex:'m',age:30,h:170,w:75,act:1.2,def:500,pro:2,foods:[],...docs.profile});
+// وزن الواحدة بالجرام (أو المللي) لأصناف بتتعد: [وزن، اسم الواحدة]
+const PIECE={'بيض مسلوق':[50,'بيضة'],'بيض مقلي':[55,'بيضة'],'أومليت':[60,'بيضة'],'عيش بلدي':[90,'رغيف'],'عيش فينو':[50,'رغيف'],'عيش توست':[28,'شريحة'],'طعمية':[25,'قرص'],'كفتة':[40,'صباع'],'محشي':[45,'صباع'],'حواوشي':[220,'رغيف'],'شاورما فراخ':[200,'ساندوتش'],'شاورما لحمة':[200,'ساندوتش'],'برجر':[220,'ساندوتش'],'بيتزا':[110,'شريحة'],'فراخ بانيه':[100,'قطعة'],'صدور فراخ مشوية':[170,'صدر'],'جبنة مثلثات':[17,'مثلث'],'زبادي':[105,'علبة'],'جبنة رومي':[20,'شريحة'],'جبنة شيدر':[20,'شريحة'],'بطاطس مسلوقة':[150,'حبة'],'بطاطا مشوية':[200,'حبة'],'خيار':[100,'حبة'],'طماطم':[120,'حبة'],'جزر':[70,'حبة'],'تفاح':[180,'حبة'],'موز':[120,'صباع'],'برتقال':[150,'حبة'],'يوسفي':[90,'حبة'],'مانجو':[250,'حبة'],'جوافة':[100,'حبة'],'فراولة':[12,'حبة'],'بلح':[8,'بلحة'],'تمر':[8,'تمرة'],'بسكوت':[8,'قطعة'],'كيك':[70,'قطعة'],'بسبوسة':[60,'قطعة'],'كنافة':[100,'قطعة'],'شوكولاتة':[40,'لوح'],'آيس كريم':[70,'بولة'],'عسل نحل':[21,'معلقة'],'مربى':[20,'معلقة'],'سكر':[5,'معلقة صغيرة'],'زيت':[14,'معلقة'],'سمنة':[13,'معلقة'],'زبدة':[10,'معلقة صغيرة'],'طحينة':[15,'معلقة'],'زبدة فول سوداني':[16,'معلقة'],'شيبسي':[40,'كيس'],
+'شاي من غير سكر':[200,'كوباية'],'شاي بسكر':[200,'كوباية'],'شاي بلبن وسكر':[200,'كوباية'],'قهوة سادة':[70,'فنجان'],'قهوة بسكر':[70,'فنجان'],'نسكافيه بلبن وسكر':[250,'مج'],'كوكاكولا / بيبسي':[330,'كانز'],'مشروب دايت':[330,'كانز'],'مشروب طاقة':[250,'كانز']};
+let um='w';
+const pieceOf=n=>{n=n.trim();return prof().pcs?.[n]||PIECE[n]||(kind==='drink'&&n?[250,'كوباية']:null)};
+// الكمية بالجرام: الوزن مباشرة، أو العدد × وزن الواحدة
+function amtG(){const a=+$('iAmt').value;if(um==='w')return a;const pc=+$('iPc').value||pieceOf($('iName').value)?.[0];return pc?a*pc:0}
+function unitUI(){
+  const pc=pieceOf($('iName').value),n=um==='n';
+  $('uW').textContent=kind==='food'?'جرام':'مللي';
+  document.querySelectorAll('#iUnit button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u===um));
+  $('iPcW').hidden=!n||!!pc||!$('iName').value.trim();
+  $('iAmt').placeholder=n?'مثلاً 2':'';
+  $('lAmt').textContent=n?'العدد'+(pc?' ('+pc[1]+')':''):'الكمية';
+}
 const MIC={b:['<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 5v3M4.5 10.5l2 1.3M19.5 10.5l-2 1.3"/></svg>','#f5a623'],l:['<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/></svg>','#ff5a36'],d:['<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>','#8b7cf6'],s:['<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 8c-3-2-7 0-7 5s3 8 5 8c1 0 1.5-.5 2-.5s1 .5 2 .5c2 0 5-3 5-8s-4-7-7-5zM12 8c0-2 1-4 3-5"/></svg>','#0e9f5f']};
 const MEALS={b:['فطار',.25],l:['غدا',.35],d:['عشا',.25],s:['سناك',.15]};
 const exSum=d=>(d?.ex||[]).reduce((s,e)=>s+(+e.kcal||0),0);
@@ -435,11 +456,12 @@ $('iName').addEventListener('input',sug);
 $('iName').addEventListener('focus',()=>{sug();setTimeout(()=>$('iName').scrollIntoView({block:'start',behavior:'smooth'}),250)});
 $('iName').addEventListener('blur',()=>setTimeout(()=>{$('sug').hidden=true},150));
 function autoK(){
-  const f=lookup($('iName').value),a=+$('iAmt').value;
+  unitUI();
+  const f=lookup($('iName').value),a=amtG(),pc=pieceOf($('iName').value);
   $('iKcal').placeholder=f&&a?fmt(f[1]*a/100):'تلقائي';
   const has=f&&a&&f[2]!=null;
   [['iP',2],['iC',3],['iF',4]].forEach(([id,j])=>$(id).placeholder=has?g(f[j]*a/100):'اختياري');
-  $('iMac').textContent='';
+  $('iMac').textContent=um==='n'&&a?g(+$('iAmt').value)+' '+(pc?.[1]||'حبة')+' ≈ '+fmt(a)+(kind==='food'?' جرام':' مللي')+(f?' · '+fmt(f[1]*a/100)+' سعر':''):'';
   $('bAi').hidden=!ai||!$('iName').value.trim()||!!f;
 }
 function renderDay(){
@@ -456,7 +478,7 @@ function renderDay(){
   const meals=groups.map(({m,xs})=>{
     const s={k:0,p:0,c:0,f:0};
     const li=xs.map(x=>{const q=mac(x);s.k+=+x.kcal||0;if(q){s.p+=q.p;s.c+=q.c;s.f+=q.f}else unk.push(x.name);
-      return '<li><span class="n">'+esc(x.name)+'<small>'+fmt(x.amt)+' '+(x.unit==='ml'?'مللي':'جرام')+(q?' · ب '+g(q.p)+' · ك '+g(q.c)+' · د '+g(q.f)+' جم':' · مفيش تفاصيل بروتين/كارب/دهون')+'</small></span><span class="k in">'+fmt(x.kcal)+'</span>'+(cl?'':'<button class="x" data-del="'+x.id+'" aria-label="امسح">✕</button>')+'</li>'}).join('');
+      return '<li><span class="n">'+esc(x.name)+'<small>'+(x.cnt?g(x.cnt)+' '+esc(x.pcl)+' ≈ ':'')+fmt(x.amt)+' '+(x.unit==='ml'?'مللي':'جرام')+(q?' · ب '+g(q.p)+' · ك '+g(q.c)+' · د '+g(q.f)+' جم':' · مفيش تفاصيل بروتين/كارب/دهون')+'</small></span><span class="k in">'+fmt(x.kcal)+'</span>'+(cl?'':'<button class="x" data-del="'+x.id+'" aria-label="امسح">✕</button>')+'</li>'}).join('');
     tot.p+=s.p;tot.c+=s.c;tot.f+=s.f;
     const sh=MEALS[m][1],pc=v=>s.k?Math.round(v/s.k*100).toLocaleString('en-US')+'%':'—';
     const cell=(lbl,cls,v,max,kc)=>'<div>'+lbl+' · '+pc(v*kc)+'<br><b class="'+(v>max*1.05?'o':'')+'">'+g(v)+'</b> / '+fmt(max)+' جم<div class="tr"><i class="'+cls+'" style="width:'+Math.min(100,max?v/max*100:0)+'%"></i></div></div>';
@@ -488,8 +510,12 @@ const uidGen=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 $('fAdd').addEventListener('submit',e=>{
   e.preventDefault();
-  const name=$('iName').value.trim(),amt=+$('iAmt').value;
-  if(!name||!amt){$('addMsg').textContent='اكتب اسم الصنف ووزنه.';return}
+  const name=$('iName').value.trim(),cnt=+$('iAmt').value,amt=Math.round(amtG()*10)/10;
+  if(!name||!cnt){$('addMsg').textContent=um==='n'?'اكتب اسم الصنف وعدده.':'اكتب اسم الصنف ووزنه.';return}
+  if(!amt){$('addMsg').textContent='اكتب وزن الواحدة تقريباً بالجرام عشان أحسب.';$('iPc').focus();return}
+  let pcl=null;
+  if(um==='n'){const known=pieceOf(name);pcl=known?.[1]||'حبة';
+    if(+$('iPc').value){const p={...prof()};p.pcs={...(p.pcs||{}),[name]:[+$('iPc').value,pcl]};docs.profile=p;save('profile')}}
   const f=lookup(name);
   let kc=$('iKcal').value===''?null:+$('iKcal').value;
   const man={};[['p','iP'],['c','iC'],['f','iF']].forEach(([k,id])=>{if($(id).value!=='')man[k]=+$(id).value});
@@ -508,16 +534,16 @@ $('fAdd').addEventListener('submit',e=>{
   }
   const est=hasM?m.p*4+m.c*4+m.f*9:0,warn=hasM&&kc>40&&Math.abs(est-kc)/kc>.25;
   const k=key(cur),d=ensure(k);
-  d.items=[...d.items,{id:uidGen(),kind,name,amt,unit:kind==='food'?'g':'ml',kcal:Math.round(kc),meal:$('iMeal').value,...m}];
+  d.items=[...d.items,{id:uidGen(),kind,name,amt,unit:kind==='food'?'g':'ml',kcal:Math.round(kc),meal:$('iMeal').value,...(pcl?{cnt,pcl}:{}),...m}];
   save('d'+k);
-  $('iName').value=$('iAmt').value=$('iKcal').value=$('iP').value=$('iC').value=$('iF').value='';
+  $('iName').value=$('iAmt').value=$('iKcal').value=$('iP').value=$('iC').value=$('iF').value=$('iPc').value='';
   $('addMsg').textContent=warn?'اتسجل. خد بالك: البروتين والكارب والدهون اللي كتبتهم بيطلعوا حوالي '+fmt(est)+' سعر، والسعرات المكتوبة '+fmt(kc)+'. راجع الأرقام.':'';
   fillList();autoK();renderAll();$('iName').focus();
 });
-['input','change'].forEach(ev=>{$('iName').addEventListener(ev,autoK);$('iAmt').addEventListener(ev,autoK)});
+['input','change'].forEach(ev=>{$('iName').addEventListener(ev,autoK);$('iAmt').addEventListener(ev,autoK);$('iPc').addEventListener(ev,autoK)});
+$('iUnit').addEventListener('click',e=>{const u=e.target.closest('[data-u]')?.dataset.u;if(!u)return;um=u;autoK();$('iAmt').focus()});
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{
   kind=b.dataset.k;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));
-  $('lAmt').textContent=kind==='food'?'الوزن (جرام)':'الكمية (مللي)';
   $('iName').placeholder=kind==='food'?'مثلاً: فول مدمس':'مثلاً: شاي بسكر';
   fillList();autoK();
 }));
@@ -537,7 +563,7 @@ function renderQuick(){
   const seen=new Set();recent=[];
   for(let i=0;i<30&&recent.length<10;i++){const x=day(key(addD(today(),-i)));for(const it of [...(x?.items||[])].reverse()){const s=it.kind+'|'+it.name+'|'+it.amt;if(!seen.has(s)){seen.add(s);recent.push(it)}if(recent.length>=10)break}}
   $('quickW').hidden=!recent.length;
-  $('quick').innerHTML=recent.map((x,i)=>'<button type="button" data-q="'+i+'">'+esc(x.name)+' <small>'+fmt(x.amt)+(x.unit==='ml'?' ml':' g')+' · '+fmt(x.kcal)+'</small></button>').join('');
+  $('quick').innerHTML=recent.map((x,i)=>'<button type="button" data-q="'+i+'">'+esc(x.name)+' <small>'+(x.cnt?g(x.cnt)+' '+esc(x.pcl):fmt(x.amt)+(x.unit==='ml'?' ml':' g'))+' · '+fmt(x.kcal)+'</small></button>').join('');
 }
 $('quick').addEventListener('click',e=>{const i=e.target.closest('[data-q]')?.dataset.q;if(i==null)return;
   const k=key(cur),d=ensure(k),src=recent[i],it={...src,id:uidGen(),meal:$('iMeal').value};delete it.ts;
@@ -581,10 +607,11 @@ $('bAi').addEventListener('click',async()=>{
   const name=$('iName').value.trim();if(!name||!ai)return;
   $('bAi').disabled=true;$('addMsg').textContent='بحسب...';
   try{
-    const r=await ai.json('كم سعر حراري تقريباً في 100 '+(kind==='food'?'جرام':'مللي')+' من: "'+name+'" (أكلة أو مشروب، غالباً بالطريقة المصرية). رد بـ JSON فقط بالشكل {"kcal_per_100": رقم, "protein_g": رقم, "carbs_g": رقم, "fat_g": رقم, "note": "جملة قصيرة بالعامية المصرية"} والأرقام كلها لكل 100');
+    const r=await ai.json('كم سعر حراري تقريباً في 100 '+(kind==='food'?'جرام':'مللي')+' من: "'+name+'" (أكلة أو مشروب، غالباً بالطريقة المصرية). رد بـ JSON فقط بالشكل {"kcal_per_100": رقم, "protein_g": رقم, "carbs_g": رقم, "fat_g": رقم, "piece_g": وزن الواحدة بالجرام لو الصنف بيتعد (بيضة، رغيف، قطعة، علبة) وإلا null, "piece_name": "اسم الواحدة بالعامية زي بيضة أو قطعة" أو null, "note": "جملة قصيرة بالعامية المصرية"} والأرقام كلها لكل 100');
     const v=+r?.kcal_per_100;
     if(!(v>=0))throw new Error('رد مش مفهوم');
-    const p={...prof()};p.foods=[...(p.foods||[]).filter(f=>f.n!==name),{n:name,k:Math.round(v),p:+r.protein_g||0,c:+r.carbs_g||0,f:+r.fat_g||0,u:kind==='food'?'g':'ml'}];docs.profile=p;save('profile');
+    const p={...prof()};p.foods=[...(p.foods||[]).filter(f=>f.n!==name),{n:name,k:Math.round(v),p:+r.protein_g||0,c:+r.carbs_g||0,f:+r.fat_g||0,u:kind==='food'?'g':'ml'}];if(+r.piece_g>0)p.pcs={...(p.pcs||{}),[name]:[Math.round(+r.piece_g),String(r.piece_name||'حبة').slice(0,20)]};
+    docs.profile=p;save('profile');
     fillList();autoK();
     $('addMsg').textContent=name+': حوالي '+fmt(v)+' سعر في الـ100. '+(r.note?String(r.note):'')+' اتحفظ في أصنافك.';
   }catch(e){$('addMsg').textContent=e?.code==='rate_limited'?'استنى شوية وجرّب تاني.':'معرفتش أحسبه، اكتب السعرات بإيدك.'}
