@@ -167,6 +167,13 @@ body{font-variant-numeric:tabular-nums}
 .quick button{flex:none;min-height:38px;border-radius:99px;background:var(--soft);border:0;padding:0 14px;font-size:13.5px;white-space:nowrap;display:flex;gap:6px;align-items:center}
 .quick button small{color:var(--mut)}
 .quick button::before{content:"+";color:var(--pri);font-weight:700;font-size:16px}
+.sug{margin-top:6px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--sh)}
+.sug[hidden]{display:none}
+.sug button{display:flex;width:100%;justify-content:space-between;gap:10px;align-items:center;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;min-height:46px;padding:0 14px;text-align:start}
+.sug button:last-child{border:0}
+.sug button span{font-weight:600}
+.sug button small{color:var(--mut);white-space:nowrap}
+#iName{scroll-margin-top:76px}
 .ql{font-size:13px;color:var(--mut);font-weight:600;margin-bottom:6px}
 .seg svg{width:18px;height:18px;vertical-align:-3px;margin-inline-end:6px}
 .toast{position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#1a1a1e;color:#fff;border-radius:16px;padding:6px 6px 6px 16px;padding-inline-start:16px;display:flex;gap:14px;align-items:center;z-index:9;box-shadow:0 12px 32px rgba(0,0,0,.28);font-size:14.5px;width:max-content;max-width:calc(100% - 32px);animation:up .25s ease}
@@ -245,7 +252,7 @@ body{font-variant-numeric:tabular-nums}
 <div class="seg" role="group"><button data-k="food" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 8h4"/></svg>أكل</button><button data-k="drink" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12l-1.6 17.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8zM6.5 8h11"/></svg>شرب</button></div>
 <div id="quickW"><div class="ql">أكلتها قبل كده، دوسة واحدة تضيفها</div><div class="quick" id="quick"></div></div>
 <form id="fAdd" class="row">
-<div><label for="iName">الصنف</label><input id="iName" list="foods" autocomplete="off" placeholder="مثلاً: فول مدمس"></div>
+<div><label for="iName">الصنف</label><input id="iName" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="مثلاً: فول مدمس" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false"><div class="sug" id="sug" role="listbox" hidden></div></div>
 <div><label for="iAmt" id="lAmt">الوزن (جرام)</label><input id="iAmt" type="number" inputmode="decimal" min="0" step="any"></div>
 <div><label for="iKcal">السعرات</label><input id="iKcal" type="number" inputmode="decimal" min="0" step="any" placeholder="تلقائي"></div>
 <div><label for="iMeal">الوجبة</label><select id="iMeal"><option value="b">فطار</option><option value="l">غدا</option><option value="d">عشا</option><option value="s">سناك</option></select></div>
@@ -411,7 +418,22 @@ function allFoods(){
   return [...mine,...(kind==='food'?FOOD:DRINK)];
 }
 function lookup(n){n=n.trim();return allFoods().find(f=>f[0]===n)}
-function fillList(){$('foods').innerHTML=allFoods().map(f=>'<option value="'+esc(f[0])+'">'+fmt(f[1])+' سعر / 100</option>').join('')}
+function fillList(){sug()}
+// اقتراحات تحت الخانة بدل القايمة اللي بتغطي الكيبورد
+const norm=s=>s.trim().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ');
+let sugL=[];
+function sug(){
+  const el=$('sug'),q=norm($('iName').value);
+  if(!q||document.activeElement!==$('iName')){el.hidden=true;$('iName').setAttribute('aria-expanded','false');return}
+  sugL=allFoods().map(f=>[f,norm(f[0])]).filter(([,n])=>n.includes(q)&&n!==q).sort((a,b)=>(b[1].startsWith(q)-a[1].startsWith(q))||a[1].length-b[1].length).slice(0,5).map(([x])=>x);
+  el.hidden=!sugL.length;$('iName').setAttribute('aria-expanded',String(!!sugL.length));
+  el.innerHTML=sugL.map((x,i)=>'<button type="button" role="option" data-s="'+i+'"><span>'+esc(x[0])+'</span><small>'+fmt(x[1])+' سعر / 100</small></button>').join('');
+}
+$('sug').addEventListener('pointerdown',e=>e.preventDefault());
+$('sug').addEventListener('click',e=>{const i=e.target.closest('[data-s]')?.dataset.s;if(i==null)return;$('iName').value=sugL[i][0];$('sug').hidden=true;autoK();$('iAmt').focus()});
+$('iName').addEventListener('input',sug);
+$('iName').addEventListener('focus',()=>{sug();setTimeout(()=>$('iName').scrollIntoView({block:'start',behavior:'smooth'}),250)});
+$('iName').addEventListener('blur',()=>setTimeout(()=>{$('sug').hidden=true},150));
 function autoK(){
   const f=lookup($('iName').value),a=+$('iAmt').value;
   $('iKcal').placeholder=f&&a?fmt(f[1]*a/100):'تلقائي';
