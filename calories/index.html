@@ -242,7 +242,7 @@ const MEALS={b:['فطار',.25],l:['غدا',.35],d:['عشا',.25],s:['سناك',
 const exSum=d=>(d?.ex||[]).reduce((s,e)=>s+(+e.kcal||0),0);
 // خطة اليوم: المطلوب = الحرق − العجز، وحدود البروتين والكارب والدهون بالجرام
 function plan(d){
-  const p=prof(),out=(d?.base??baseNow())+exSum(d),floor=p.sex==='f'?1200:1500;
+  const p=prof(),out=baseOf(d)+exSum(d),floor=p.sex==='f'?1200:1500;
   const T=Math.max(floor,out-p.def),P=Math.min(p.pro*p.w,T*.4/4),F=T*.3/9,C=Math.max(0,(T-P*4-F*9)/4);
   return{out,T,P,C,F,floored:out-p.def<floor};
 }
@@ -257,7 +257,8 @@ const bmr=p=>10*p.w+6.25*p.h-5*p.age+(p.sex==='f'?-161:5);
 const baseNow=()=>Math.round(bmr(prof())*prof().act);
 const day=k=>docs['d'+k];
 const dayIn=d=>(d?.items||[]).reduce((s,i)=>s+(+i.kcal||0),0);
-const dayOut=d=>d&&(d.items?.length||d.ex?.length)?(d.base??baseNow())+(d.ex||[]).reduce((s,e)=>s+(+e.kcal||0),0):0;
+const baseOf=d=>!d||d.date>=key(today())?baseNow():(d.base??baseNow());
+const dayOut=d=>d&&(d.items?.length||d.ex?.length)?baseOf(d)+(d.ex||[]).reduce((s,e)=>s+(+e.kcal||0),0):0;
 const closed=k=>parse(k)<today()&&!unlocked[k];
 
 // ---- الحفظ ----
@@ -266,9 +267,10 @@ const lsLoad=()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){r
 const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify(docs))}catch(e){}};
 let q=Promise.resolve();
 function save(id){
+  const v=docs[id];
+  if(v){if(v.date&&v.date>=key(today()))v.base=baseNow();v.ts=Date.now()}
   lsSave();
   if(!store)return;
-  const v=docs[id];
   q=q.then(()=>v?store.doc('data/users/'+uid+'/'+id).set(v):store.doc('data/users/'+uid+'/'+id).delete()).catch(e=>{$('store').textContent='حصلت مشكلة في الحفظ على الحساب، البيانات محفوظة على الجهاز ده: '+(e.message||e)});
 }
 function setStore(t){$('store').textContent=t}
@@ -319,7 +321,7 @@ function renderDay(){
   const row=(lbl,cls,v,max)=>'<div class="mac'+(v>max*1.05?' over':'')+'"><span>'+lbl+'</span><span class="tr"><i class="'+cls+'" style="width:'+Math.min(100,v/max*100)+'%"></i></span><span class="v">'+g(v)+' / '+fmt(max)+' جم</span></div>';
   $('gMac').innerHTML='<h3 style="margin-top:0">الحد الأقصى النهارده</h3>'+row('بروتين','P',tot.p,pl.P)+row('كارب','C',tot.c,pl.C)+row('دهون','F',tot.f,pl.F);
   $('gNote').textContent='البروتين '+g(prof().pro)+' جم لكل كيلو من وزنك، الدهون ٣٠٪ من المطلوب، والكارب الباقي. الحد الأقصى لكل وجبة: فطار ٢٥٪، غدا ٣٥٪، عشا ٢٥٪، سناك ١٥٪.'+(unk.length?' أصناف من غير تفاصيل: '+[...new Set(unk)].join('، ')+'.':'');
-  const base=d?.base??baseNow();
+  const base=baseOf(d);
   $('dBase').textContent='حرق الجسم الطبيعي لليوم ده: '+fmt(base)+' سعر (من بياناتك). زوّد عليه الرياضة:';
   $('dEx').innerHTML=(d?.ex||[]).map(x=>'<li><span class="n">'+esc(x.name)+'<small>'+fmt(x.min)+' دقيقة</small></span><span class="k out">'+fmt(x.kcal)+'</span>'+(cl?'':'<button class="x" data-dex="'+x.id+'" aria-label="امسح">✕</button>')+'</li>').join('');
 }
@@ -406,14 +408,15 @@ $('bAi').addEventListener('click',async()=>{
 function bars(el,rows,maxV){
   el.innerHTML=rows.map(r=>'<div class="b"><span>'+r.l+'</span><span class="t"><i class="a" style="width:'+(r.i/maxV*100)+'%"></i><i class="c" style="width:'+(r.o/maxV*100)+'%"></i></span><span class="v '+(r.i-r.o>0?'in':'out')+'">'+(r.i||r.o?sgn(r.i-r.o):'—')+'</span></div>').join('');
 }
-function verdict(net,days){
-  if(!days)return 'مفيش أيام متسجلة في الفترة دي.';
+function verdict(net,days,open){
+  const tail=open?' النهارده لسه مخلصش، فمش محسوب هنا لحد ما يتقفل.':'';
+  if(!days)return (open?'النهارده لسه مخلصش؛ الحكم على الفترة بيبدأ أول ما يتقفل أول يوم.':'مفيش أيام متسجلة في الفترة دي.');
   const kg=Math.abs(net)/7700;
   const goal=prof().def*days,hit=-net>=goal;
-  return (hit?'برافو، حققت الهدف. ':'لسه محققتش الهدف. ')+'هدفك عجز '+fmt(goal)+' سعر، و'+(net>0?'أكلت أكتر من اللي حرقته بـ ':'حرقت أكتر من اللي أكلته بـ ')+fmt(Math.abs(net))+' سعر في '+fmt(days)+' يوم، يعني تقريباً '+(net>0?'زيادة':'نقص')+' '+kg.toLocaleString('ar-EG',{maximumFractionDigits:2})+' كجم.';
+  return (hit?'برافو، حققت الهدف. ':'لسه محققتش الهدف. ')+'هدفك عجز '+fmt(goal)+' سعر، و'+(net>0?'أكلت أكتر من اللي حرقته بـ ':'حرقت أكتر من اللي أكلته بـ ')+fmt(Math.abs(net))+' سعر في '+fmt(days)+' يوم، يعني تقريباً '+(net>0?'زيادة':'نقص')+' '+kg.toLocaleString('ar-EG',{maximumFractionDigits:2})+' كجم.'+tail;
 }
-function sum(from,to){let i=0,o=0,n=0;for(let d=new Date(from);d<=to;d=addD(d,1)){const x=day(key(d));if(x&&(x.items?.length||x.ex?.length)){i+=dayIn(x);o+=dayOut(x);n++}}return{i,o,n}}
-function show(p,s){$(p+'In').textContent=fmt(s.i);$(p+'Out').textContent=fmt(s.o);$(p+'Net').textContent=sgn(s.i-s.o);$(p+'Net').className=s.i-s.o>0?'in':'out';$(p+'Ver').textContent=verdict(s.i-s.o,s.n)}
+function sum(from,to){let i=0,o=0,n=0,ci=0,co=0,cn=0;const t=today();for(let d=new Date(from);d<=to;d=addD(d,1)){const x=day(key(d));if(x&&(x.items?.length||x.ex?.length)){const a=dayIn(x),b=dayOut(x);i+=a;o+=b;n++;if(d<t){ci+=a;co+=b;cn++}}}return{i,o,n,ci,co,cn,open:n>cn}}
+function show(p,s){$(p+'In').textContent=fmt(s.i);$(p+'Out').textContent=fmt(s.o);$(p+'Net').textContent=sgn(s.i-s.o);$(p+'Net').className=s.i-s.o>0?'in':'out';$(p+'Ver').textContent=verdict(s.ci-s.co,s.cn,s.open)}
 const badge=end=>end<today()?'<span class="badge">مقفول</span>':'<span class="badge open">شغال</span>';
 function renderWeek(){
   const end=addD(wk,6);
@@ -515,11 +518,12 @@ setStore('البيانات محفوظة على الجهاز ده بس لحد م�
     const timer=setTimeout(()=>setStore('الحساب بيتأخر في الرد؛ شغال على الجهاز مؤقتاً.'),10000);
     const snap=await db.collection('data/users/'+uid).get();
     clearTimeout(timer);
-    const remote={};snap.docs.forEach(s=>{const v=s.data();remote[s.id||(v.date?'d'+v.date:v.list?'weights':'profile')]=v});
+    const remote={};snap.docs.forEach(s=>{const v=JSON.parse(JSON.stringify(s.data()));remote[s.id||(v.date?'d'+v.date:v.list?'weights':'profile')]=v});
     store=db;
     // أي حاجة اتسجلت على الجهاز ومش على الحساب تترفع
-    const local=docs;docs={...local,...remote};
-    for(const id of Object.keys(local))if(!remote[id])save(id);
+    const local=docs;docs={...remote};
+    for(const id of Object.keys(local))if(!remote[id]||(local[id].ts||0)>(remote[id].ts||0)){docs[id]=local[id];save(id)}
+    const tk='d'+key(today());if(docs[tk]&&docs[tk].base!==baseNow())save(tk);
     lsSave();
     setStore('البيانات محفوظة على حسابك، وتقدر تفتحها من أي جهاز. محدش غيرك يقدر يشوفها.');
     fillList();renderAll();
