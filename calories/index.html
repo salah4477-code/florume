@@ -461,6 +461,20 @@ button:active:not(:disabled){transform:scale(.97)}
 .hc{margin:0 0 12px}.hc>button{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;color:var(--pri)}
 .hc>button svg{width:20px;height:20px}.hc .hint{margin:8px 2px 0;line-height:1.7}.hc .hint button{min-height:36px;margin-top:6px;font-size:13.5px}
 @media print{body>*:not(#prt){display:none!important}}
+/* v10: باركود + تذكيرات + أول مرة */
+.bc{margin:0 0 12px}.bc>button{width:100%;display:flex;align-items:center;justify-content:center;gap:8px}.bc>button svg{width:20px;height:20px}
+.bc form{margin-top:10px;padding:12px;border:1px dashed var(--line);border-radius:var(--r-md,14px)}
+.bc .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bc .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.bc .acts{margin-top:12px}
+.rem label{display:flex;align-items:center;gap:10px;font-weight:600}.rem input[type=checkbox]{width:22px;height:22px;min-height:0;min-width:22px;flex:none;padding:0;margin:0;accent-color:var(--pri)}
+.rem input[type=time]{width:auto;min-height:0;flex:none;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);border-radius:10px;padding:6px 8px;font:inherit;font-size:15px;direction:ltr}
+.rem input:disabled{opacity:.5}
+.ob{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 0 calc(24px + env(safe-area-inset-bottom))}
+.ob .wrap{max-width:520px;margin:0 auto;padding:0 18px}
+.ob h1{font-size:26px;margin:18px 0 8px}.ob .lead{color:var(--mut);line-height:1.8;margin:0 0 18px}
+.ob .dots{display:flex;gap:6px;justify-content:center;margin:4px 0 8px}.ob .dots i{width:8px;height:8px;border-radius:9px;background:var(--line)}.ob .dots i.on{background:var(--pri);width:22px}
+.ob .acts{margin-top:18px}.ob .acts>button{flex:1}.ob .chips button{font-size:15px;padding:10px 16px}
+.ob .sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.ob .sum div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}.ob .sum b{display:block;font-size:22px}.ob .sum span{color:var(--mut);font-size:13px}
+.ob .skip{background:none;border:0;color:var(--mut);font:inherit;text-decoration:underline;cursor:pointer;padding:8px}
 </style>
 <script>
 // تفضيلات الجهاز بتتطبق قبل الرسم عشان الشاشة متنورش لحظة
@@ -522,6 +536,21 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 <textarea id="qtT" rows="2" placeholder="مثلاً: 2 بيضة مسلوقة و100 جرام جبنة قريش، رغيف عيش بلدي، كوباية شاي بسكر"></textarea>
 <div class="acts" style="margin-top:8px"><button type="button" class="ghost" id="qtGo">حلّل الكلام</button></div>
 <div id="qtR"></div></details>
+<div class="bc" id="bcW" hidden><button type="button" class="ghost" id="bcGo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>امسح باركود منتج</button>
+<div class="hint" id="bcMsg" aria-live="polite"></div>
+<form id="bcF" hidden><p class="hint" style="margin-top:0">اكتب الأرقام من ورقة القيم الغذائية اللي على المنتج (لكل 100 جرام أو 100 مللي). بتتحفظ مرة واحدة، والمرة الجاية الباركود يجيبها لوحده.</p>
+<div class="row2">
+<div style="grid-column:1/-1"><label for="bcN">اسم المنتج</label><input id="bcN" autocomplete="off" placeholder="مثلاً: زبادي جهينة"></div>
+<div><label for="bcK">سعرات لكل 100</label><input id="bcK" type="number" inputmode="decimal" min="0" max="950" step="any"></div>
+<div><label for="bcU">النوع</label><select id="bcU"><option value="g">أكل (100 جرام)</option><option value="ml">شرب (100 مللي)</option></select></div>
+</div>
+<div class="g3">
+<div><label for="bcP">بروتين</label><input id="bcP" type="number" inputmode="decimal" min="0" step="any" placeholder="اختياري"></div>
+<div><label for="bcC">كارب</label><input id="bcC" type="number" inputmode="decimal" min="0" step="any" placeholder="اختياري"></div>
+<div><label for="bcFa">دهون</label><input id="bcFa" type="number" inputmode="decimal" min="0" step="any" placeholder="اختياري"></div>
+</div>
+<div class="acts"><button class="pri" type="submit">احفظ المنتج</button><button type="button" class="ghost" id="bcX">إلغاء</button></div>
+</form></div>
 <details class="more" id="brW" style="margin:0 0 12px"><summary id="brS">تصفح كل الأصناف حسب النوع</summary>
 <div class="chips" id="brCat" style="margin-top:10px"></div>
 <ul class="list" id="brList" style="max-height:340px;overflow:auto"></ul>
@@ -675,6 +704,14 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 </div>
 <div class="card"><h2>أصناف ضفتها بنفسك</h2><p class="hint">أي صنف تكتب سعراته بإيدك أو يتحسب بالذكاء الاصطناعي بيتحفظ هنا ويظهر في الاقتراحات.</p><ul class="list" id="myFoods"></ul></div>
 <div class="card"><h2>وجباتي المحفوظة</h2><p class="hint">من صفحة اليوم دوس على علامة الحفظ جنب أي وجبة، وبعد كده تضيفها كلها بدوسة واحدة.</p><ul class="list" id="tplList"></ul></div>
+<div class="card rem" id="remBox"><h2>التذكيرات</h2>
+<p class="hint" id="remHint">بتوصلك على الموبايل حتى لو التطبيق مقفول ومن غير نت. ولو سجّلت الوجبة قبل معادها، تذكيرها بتاع اليوم ده بيتلغي لوحده.</p>
+<div class="setrow"><label><input type="checkbox" id="rOn_b">الفطار</label><input type="time" id="rT_b" value="10:00" aria-label="معاد تذكير الفطار"></div>
+<div class="setrow"><label><input type="checkbox" id="rOn_l">الغدا</label><input type="time" id="rT_l" value="15:30" aria-label="معاد تذكير الغدا"></div>
+<div class="setrow"><label><input type="checkbox" id="rOn_d">العشا</label><input type="time" id="rT_d" value="21:00" aria-label="معاد تذكير العشا"></div>
+<div class="setrow"><label><input type="checkbox" id="rOn_w">المية</label><span class="hint" style="margin:0">11 و2 و5 و8، وبيقف لما تكمّل هدفك</span></div>
+<div class="setrow"><label><input type="checkbox" id="rOn_wt">الوزن</label><span class="hint" style="margin:0">الصبح يوم ميعاد الوزن (كل 14 يوم)</span></div>
+<p class="msg" id="remMsg" aria-live="polite"></p></div>
 <div class="card" id="setBox"><h2>الإعدادات</h2>
 <div class="setrow"><span id="lTh">الشكل</span><div class="chips" style="margin:0" role="group" aria-labelledby="lTh" id="setTh"><button type="button" data-v="">غامق</button><button type="button" data-v="light">فاتح</button><button type="button" data-v="auto">حسب الجهاز</button></div></div>
 <div class="setrow"><span id="lFs">حجم الخط</span><div class="chips" style="margin:0" role="group" aria-labelledby="lFs" id="setFs"><button type="button" data-v="">عادي</button><button type="button" data-v="l">كبير</button><button type="button" data-v="xl">أكبر</button></div></div>
@@ -695,6 +732,34 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 <p class="msg" id="bMsg"></p></div>
 </section>
 </main>
+<div class="ob" id="ob" hidden role="dialog" aria-modal="true" aria-labelledby="obH1"><div class="wrap">
+<div class="dots" id="obDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+<div data-st="0"><h1 id="obH1">أهلاً بيك في سعراتي</h1>
+<p class="lead">سعراتي بيحسب أكلك وحرقك، ويقولك تاكل قد إيه في اليوم عشان تنزل وزن بأمان ومن غير حرمان.<br>هنسألك 3 أسئلة بس وتطلع بخطتك. كل بياناتك بتفضل على موبايلك.</p>
+<div class="acts"><button type="button" class="pri" data-ob="next">يلا نبدأ</button></div>
+<div class="acts"><button type="button" class="ghost" data-ob="restore">عندي نسخة احتياطية</button></div>
+<p style="text-align:center"><button type="button" class="skip" data-ob="skip">تخطي، هكمّل بعدين</button></p></div>
+<div data-st="1" hidden><h1>عرّفنا بيك</h1><p class="lead">عشان نحسب جسمك بيحرق قد إيه وانت قاعد.</p>
+<div class="chips" role="group" aria-label="النوع" id="obSex"><button type="button" data-v="m" aria-pressed="true">ذكر</button><button type="button" data-v="f" aria-pressed="false">أنثى</button></div>
+<div class="row2" style="margin-top:12px">
+<div><label for="obAge">السن</label><input id="obAge" type="number" inputmode="numeric" placeholder="30"></div>
+<div><label for="obHt">الطول (سم)</label><input id="obHt" type="number" inputmode="numeric" placeholder="170"></div>
+<div style="grid-column:1/-1"><label for="obW">وزنك دلوقتي (<span class="wu">كجم</span>)</label><input id="obW" type="number" inputmode="decimal" step="any" placeholder="75"></div>
+</div><p class="warn" id="obErr1" hidden></p>
+<div class="acts"><button type="button" class="pri" data-ob="next">التالي</button><button type="button" class="ghost" data-ob="back">رجوع</button></div></div>
+<div data-st="2" hidden><h1>يومك عامل إزاي؟</h1><p class="lead">من غير الرياضة، الرياضة بتسجلها لوحدها كل يوم.</p>
+<div class="chips" role="group" aria-label="نشاطك" id="obAct" style="flex-direction:column;align-items:stretch"><button type="button" data-v="1.2" aria-pressed="true">قاعد أغلب اليوم (مكتب)</button><button type="button" data-v="1.375" aria-pressed="false">حركة خفيفة</button><button type="button" data-v="1.55" aria-pressed="false">حركة متوسطة (شغل على رجلي)</button><button type="button" data-v="1.725" aria-pressed="false">حركة كتير (شغل بدني)</button></div>
+<div class="acts"><button type="button" class="pri" data-ob="next">التالي</button><button type="button" class="ghost" data-ob="back">رجوع</button></div></div>
+<div data-st="3" hidden><h1>هدفك إيه؟</h1>
+<div><label for="obG">الوزن اللي عايز توصله (<span class="wu">كجم</span>) (اختياري)</label><input id="obG" type="number" inputmode="decimal" step="any"></div>
+<p class="hint" style="margin-top:14px">تنزل بسرعة قد إيه؟</p>
+<div class="chips" role="group" aria-label="السرعة" id="obDef" style="flex-direction:column;align-items:stretch"><button type="button" data-v="250" aria-pressed="false">بالراحة (حوالي ربع كيلو في الأسبوع)</button><button type="button" data-v="500" aria-pressed="true">متوسط، المقترح (حوالي نص كيلو)</button><button type="button" data-v="750" aria-pressed="false">أسرع (حوالي 3/4 كيلو)</button></div>
+<p class="warn" id="obErr3" hidden></p>
+<div class="acts"><button type="button" class="pri" data-ob="next">اعرض خطتي</button><button type="button" class="ghost" data-ob="back">رجوع</button></div></div>
+<div data-st="4" hidden><h1>خطتك جاهزة</h1><div id="obSum"></div>
+<p class="hint">تقدر تغيّر أي حاجة بعدين من «أنا». الأرقام تقديرية ومش بديل عن استشارة متخصص.</p>
+<div class="acts"><button type="button" class="pri" data-ob="done">يلا نسجّل أول وجبة</button></div></div>
+</div></div>
 <div class="qs" id="qs" hidden role="dialog" aria-modal="true" aria-label="بحث في التطبيق"><div class="wrap">
 <div class="qsh"><div class="srch" style="flex:1;margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="qsI" type="search" placeholder="دوّر في الأكل والوصفات والتمارين والمعلومات" aria-label="بحث في كل التطبيق" autocomplete="off"></div><button type="button" class="ghost" id="qsX">إغلاق</button></div>
 <div id="qsR"></div></div></div>
@@ -1750,6 +1815,109 @@ $('xRep').addEventListener('click',async()=>{const h=weekReport(),name='soraaty-
   const f=document.createElement('iframe');f.id='prt';f.style.cssText='position:fixed;width:0;height:0;border:0';f.srcdoc=h;document.body.append(f);
   f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.print();$('bMsg').textContent='اختار "حفظ كـ PDF" من شاشة الطباعة.'}catch(e){doSave(name,h,'text/html','الطباعة مش متاحة هنا، فاتعمل التقرير كملف. افتحه واطبعه PDF.')}setTimeout(()=>f.remove(),60000)}});
 
+// ---- v10: باركود المنتجات (أبلكيشن الأندرويد) ----
+const BC=()=>{const C=window.Capacitor;if(!C?.isNativePlatform?.()||C.getPlatform?.()!=='android')return null;return C.Plugins?.BarcodeScanner||C.registerPlugin?.('BarcodeScanner')||null};
+let bcCode='';
+const bcMsg=(h)=>{$('bcMsg').innerHTML=h};
+function bcUse(f,src){const dr=f.u==='ml';if((kind==='drink')!==dr)document.querySelector('.seg [data-k='+(dr?'drink':'food')+']').click();
+  $('iName').value=f.n;$('iName').dispatchEvent(new Event('input',{bubbles:true}));$('sug').hidden=true;$('iName').setAttribute('aria-expanded','false');autoK();
+  bcMsg(esc(src)+': <b>'+esc(f.n)+'</b> · '+fmt(f.k)+' سعر لكل 100 '+(dr?'مللي':'جرام')+'. اكتب الكمية وسجّل.');$('iAmt').focus()}
+function bcSave(o){const p={...prof()};p.foods=[...(p.foods||[]).filter(x=>!(x.n===o.n&&x.u===o.u)&&!(o.bc&&x.bc===o.bc)),o];docs.profile=p;save('profile');fillList();renderMe()}
+async function bcOFF(code){
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);
+  try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,product_name_ar,product_name_en,brands,nutriments,quantity',{signal:ac.signal});
+    if(!r.ok)return null;const j=await r.json();const P=j?.product,N=P?.nutriments||{};if(!P||j.status===0)return null;
+    const ml=N['energy-kcal_100ml']!=null||/\d\s*(ml|cl|l)\b|مل|لتر/i.test(P.quantity||'');
+    let k=N['energy-kcal_100g']??N['energy-kcal_100ml']??N['energy-kcal'];if(k==null&&N['energy_100g']!=null)k=N['energy_100g']/4.184;
+    let nm=(P.product_name_ar||P.product_name||P.product_name_en||'').trim();const br=(P.brands||'').split(',')[0].trim();
+    if(nm&&br&&!nm.toLowerCase().includes(br.toLowerCase())&&!/[\u0600-\u06FF]/.test(nm))nm+=' '+br;
+    if(k==null||!nm)return{partial:true,n:nm,u:ml?'ml':'g'};
+    const g=x=>{const v=N[x+'_100g']??N[x+'_100ml'];return v==null?null:+(+v).toFixed(1)};
+    const o={n:nm.slice(0,60),k:Math.round(+k),u:ml?'ml':'g'},m=[g('proteins'),g('carbohydrates'),g('fat')];
+    if(m.some(x=>x!=null)){o.p=m[0]||0;o.c=m[1]||0;o.f=m[2]||0}return o}
+  catch(e){return{offline:true}}finally{clearTimeout(t)}}
+function bcAsk(code,pre){bcCode=code;const f=$('bcF');f.hidden=false;$('bcN').value=pre?.n||'';$('bcU').value=pre?.u||(kind==='drink'?'ml':'g');['bcK','bcP','bcC','bcFa'].forEach(i=>$(i).value='');$('bcN').focus()}
+async function bcScan(){const S=BC();if(!S)return;$('bcF').hidden=true;
+  try{
+    const av=await S.isGoogleBarcodeScannerModuleAvailable?.().catch(()=>({available:true}));
+    if(av&&av.available===false){bcMsg('بيتحمّل جزء الماسح من جوجل لأول مرة (محتاج نت). استنى دقيقة ودوس تاني.');try{await S.installGoogleBarcodeScannerModule()}catch(e){}return}
+    const r=await S.scan({formats:['Ean13','Ean8','UpcA','UpcE','Code128']});const code=r?.barcodes?.[0]?.rawValue||r?.barcodes?.[0]?.displayValue;
+    if(!code){bcMsg('');return}
+    const mine=(prof().foods||[]).find(x=>x.bc===code);if(mine)return bcUse(mine,'من أصنافك');
+    bcMsg('بدوّر على المنتج '+esc(code)+'…');
+    const o=await bcOFF(code);
+    if(o&&!o.offline&&!o.partial){const rec={...o,bc:code};bcSave(rec);return bcUse(rec,'لقيته في Open Food Facts')}
+    bcMsg(o?.offline?'مفيش نت دلوقتي، فاكتب أرقامه من على الورقة:':o?.partial?'المنتج معروف بس من غير سعرات، كمّل أرقامه من على الورقة:':'المنتج ده مش متسجل لسه، اكتب أرقامه من على الورقة مرة واحدة:');bcAsk(code,o?.partial?o:null)}
+  catch(e){const m=e?.message||'';if(/cancel/i.test(m)){bcMsg('');return}bcMsg('الماسح مشتغلش ('+esc(m||'خطأ')+').')}}
+$('bcGo').addEventListener('click',bcScan);
+$('bcX').addEventListener('click',()=>{$('bcF').hidden=true;bcMsg('')});
+$('bcF').addEventListener('submit',e=>{e.preventDefault();const n=$('bcN').value.trim().replace(/\s+/g,' '),k=+$('bcK').value;
+  if(!n)return bad($('bcN'),'اكتب اسم المنتج.');if(!(k>=0&&k<=950)||$('bcK').value==='')return bad($('bcK'),'السعرات لكل 100 لازم تكون بين 0 و950.');
+  const num=i=>$(i).value===''?null:Math.max(0,+$(i).value);const P=num('bcP'),Cc=num('bcC'),Fa=num('bcFa');
+  const rec={n,k:Math.round(k),u:$('bcU').value,bc:bcCode||undefined};if(P!=null||Cc!=null||Fa!=null){rec.p=P||0;rec.c=Cc||0;rec.f=Fa||0}
+  bcSave(rec);$('bcF').hidden=true;bcUse(rec,'اتحفظ')});
+$('bcW').hidden=!BC();
+
+// ---- v10: التذكيرات (أبلكيشن الأندرويد، من غير نت) ----
+const LN=()=>{const C=window.Capacitor;if(!C?.isNativePlatform?.())return null;return C.Plugins?.LocalNotifications||C.registerPlugin?.('LocalNotifications')||null};
+const REM_K=['b','l','d','w','wt'],REM_T={b:'10:00',l:'15:30',d:'21:00'};
+const remCfg=()=>({on:{...(UI.rem?.on||{})},t:{...REM_T,...(UI.rem?.t||{})}});
+const REM_TXT={b:['سجّلت فطارك؟','دوسة واحدة من «أكلتها قبل كده» وتخلص.'],l:['سجّلت الغدا؟','سجّله دلوقتي وانت فاكر الكميات.'],d:['فاضل العشا','سجّل عشاك عشان حساب النهارده يطلع مظبوط.'],w:['اشرب مية 💧','كوباية دلوقتي تقرّبك من هدفك.'],wt:['ميعاد الوزن النهارده','اتوزن الصبح قبل الأكل وسجّله في «أنا».']};
+function renderRem(){const R=remCfg(),N=LN();
+  REM_K.forEach(k=>{$('rOn_'+k).checked=!!R.on[k];$('rOn_'+k).disabled=!N;if(REM_T[k]){$('rT_'+k).value=R.t[k];$('rT_'+k).disabled=!N}});
+  if(!N)$('remMsg').textContent='التذكيرات بتشتغل في أبلكيشن الأندرويد بس.'}
+let remTm=0;
+function schedRem(){clearTimeout(remTm);remTm=setTimeout(()=>doRem().catch(()=>{}),700)}
+function remPlan(now){const R=remCfg(),L=[],t0=today();
+  for(let i=0;i<7;i++){const d=addD(t0,i),x=day(key(d)),at=(h,m)=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m);
+    ['b','l','d'].forEach((m,j)=>{if(!R.on[m])return;const [h,mi]=R.t[m].split(':').map(Number),a=at(h,mi);
+      if(a>now&&!(x?.items||[]).some(it=>it.meal===m))L.push({id:1000+i*10+j,k:m,at:a})});
+    if(R.on.w&&!((x?.water||0)>=waterGoal()*250))[11,14,17,20].forEach((h,j)=>{const a=at(h,0);if(a>now)L.push({id:1000+i*10+3+j,k:'w',at:a})})}
+  const W=wlog(),last=W[W.length-1];
+  if(R.on.wt&&last){let d=addD(parse(last.d),EVERY);if(d<t0)d=t0;let a=new Date(d.getFullYear(),d.getMonth(),d.getDate(),8,30);if(a<=now){const n=addD(t0,1);a=new Date(n.getFullYear(),n.getMonth(),n.getDate(),8,30)}
+    if(!(key(a)===key(t0)&&last.d===key(t0)))L.push({id:1090,k:'wt',at:a})}
+  return L}
+async function doRem(){const N=LN();if(!N)return;
+  try{const p=await N.getPending();const old=(p?.notifications||[]).filter(n=>+n.id>=1000&&+n.id<1100).map(n=>({id:+n.id}));if(old.length)await N.cancel({notifications:old})}catch(e){}
+  const L=remPlan(new Date());if(!L.length)return;
+  await N.schedule({notifications:L.map(n=>({id:n.id,title:REM_TXT[n.k][0],body:REM_TXT[n.k][1],schedule:{at:n.at,allowWhileIdle:true},extra:{go:n.k==='wt'?'me':'day'}}))})}
+async function remPerm(){const N=LN();try{let p=await N.checkPermissions();if(p.display!=='granted')p=await N.requestPermissions();return p.display==='granted'}catch(e){return false}}
+$('remBox').addEventListener('change',async e=>{const id=e.target.id||'';const N=LN();if(!N)return;
+  UI.rem=remCfg();
+  if(id.startsWith('rT_')){UI.rem.t[id.slice(3)]=e.target.value||REM_T[id.slice(3)]}
+  else if(id.startsWith('rOn_')){const k=id.slice(4);
+    if(e.target.checked&&!(await remPerm())){e.target.checked=false;$('remMsg').textContent='إذن الإشعارات مقفول. افتحه من إعدادات الموبايل ← التطبيقات ← سعراتي ← الإشعارات، وارجع فعّل التذكير.';return}
+    UI.rem.on[k]=e.target.checked;$('remMsg').textContent=e.target.checked?'اتفعّل تذكير '+e.target.parentElement.textContent.trim()+'.':'اتقفل.'}
+  saveUI();schedRem()});
+{const N=LN();if(N){try{N.addListener('localNotificationActionPerformed',ev=>{const g=ev?.notification?.extra?.go;if(g==='me'){go('me');$('wtChart')?.scrollIntoView({block:'center'})}else go('day')})}catch(e){}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedRem()})}}
+
+// ---- v10: شاشة أول مرة ----
+let obSt=0;
+const obShow=n=>{obSt=n;document.querySelectorAll('#ob [data-st]').forEach(x=>x.hidden=+x.dataset.st!==n);document.querySelectorAll('#obDots i').forEach((x,i)=>x.classList.toggle('on',i===n));$('ob').scrollTop=0};
+const obPick=id=>$(id).querySelector('[aria-pressed=true]')?.dataset.v;
+['obSex','obAct','obDef'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
+function obClose(){UI.ob=1;saveUI();$('ob').hidden=true;document.body.style.overflow=''}
+function obErr(id,m){$(id).textContent=m;$(id).hidden=!m;return !!m}
+function obSave(){
+  $('pSex').value=obPick('obSex');$('pAge').value=$('obAge').value||30;$('pH').value=$('obHt').value||170;$('pW').value=$('obW').value;$('pAct').value=obPick('obAct');$('pDef').value=obPick('obDef');$('pPro').value=prof().pro||2;
+  $('fMe').requestSubmit();
+  if($('obG').value){$('gW').value=$('obG').value;$('gDate').value='';$('gSave').click()}
+}
+function obSummary(){const pl=plan(day(key(today()))),gi=goalInfo(),b=(v,t)=>'<div><b>'+v+'</b><span>'+t+'</span></div>';
+  $('obSum').innerHTML='<div class="sum">'+b(fmt(pl.T),'سعر في اليوم')+b(fmt(pl.out),'جسمك بيحرق تقريباً')+b(fmt(pl.P)+' جم','بروتين في اليوم')+b(gi&&gi.eta?dl(gi.eta):'—',gi&&gi.eta?'توصل لهدفك تقريباً':'حط هدف وزن عشان نحسب')+'</div>'
+   +(pl.floored?'<p class="warn">مش هننزل أقل من '+fmt(pl.T)+' سعر في اليوم عشان صحتك، فالنزول هيبقى أبطأ شوية.</p>':'')}
+$('ob').addEventListener('click',e=>{const a=e.target.closest('[data-ob]')?.dataset.ob;if(!a)return;
+  if(a==='skip')return obClose();
+  if(a==='restore'){obClose();go('me');$('bTxt').scrollIntoView({block:'center'});return}
+  if(a==='back')return obShow(Math.max(0,obSt-1));
+  if(a==='done'){obClose();go('day');$('iName').focus();return}
+  if(obSt===1){const lo=isLb()?66:30,hi=isLb()?660:300,ag=+$('obAge').value||30,h=+$('obHt').value||170,w=+$('obW').value;
+    if(obErr('obErr1',ag<10||ag>100?'السن لازم يكون بين 10 و100 سنة.':h<100||h>250?'الطول لازم يكون بين 100 و250 سم.':!w?'اكتب وزنك.':w<lo||w>hi?'الوزن لازم يكون بين '+lo+' و'+hi+' '+wU()+'.':''))return}
+  if(obSt===3){const lo=isLb()?66:30,hi=isLb()?660:300,g=$('obG').value;if(obErr('obErr3',g&&(+g<lo||+g>hi)?'الوزن المستهدف لازم يكون بين '+lo+' و'+hi+' '+wU()+'.':''))return;obSave();obSummary()}
+  obShow(obSt+1)});
+function obMaybe(){if(UI.ob||docs.profile||Object.keys(docs).some(k=>/^d\d{4}-/.test(k)))return;$('ob').hidden=false;document.body.style.overflow='hidden';obShow(0);document.querySelector('#ob [data-ob=next]').focus()}
+
 // ---- تبويبات ----
 const tabs=[...document.querySelectorAll('nav button')];
 const GROUP={week:'rep',rev:'rep',month:'rep',year:'rep',cmp:'rep',rec:'disc',exr:'disc',lib:'disc'},lastSub={rep:'week',disc:'rec'};
@@ -1826,7 +1994,7 @@ function renderTips(){const el=$('tips');if(+cur!==+today()){el.innerHTML='';ret
   if(left>=150&&d?.items?.length){const pLow=m.p<pl.P*.7;const R=RECIPES.map((r,idx)=>({r,idx,t:recTot(r)})).filter(o=>o.t.k<=left&&o.t.k>=left*.25).sort((a,b)=>pLow?b.t.p/b.t.k-a.t.p/a.t.k:b.t.k-a.t.k).slice(0,3);
     if(R.length)T.push(['good','🍽️','فاضلك '+fmt(left)+' سعر. وصفات مناسبة'+(pLow?' وفيها بروتين عالي':'')+':<div class="chips">'+R.map(o=>'<button type="button" data-rgo="'+o.idx+'">'+o.r.n+' <small>'+fmt(o.t.k)+'</small></button>').join('')+'</div>'])}
   el.innerHTML=T.map(([c,ic,t])=>'<div class="tip '+c+'"><i aria-hidden="true">'+ic+'</i><div>'+t+'</div></div>').join('')}
-function renderAll(){applyUI();renderDay();markNew();renderStrip();renderQuick();renderAgain();renderStreak();renderWeek();renderMonth();renderYear();renderMe();renderWeights();renderWater();renderGoal();renderTpl();renderExd();renderTips();renderTrend();renderWMac();renderEta();if(curTab==='cmp')renderCmp();if(curTab==='rev')renderReview();if(curTab==='rec')renderRecipes();drawWt()}
+function renderAll(){applyUI();renderRem();schedRem();renderDay();markNew();renderStrip();renderQuick();renderAgain();renderStreak();renderWeek();renderMonth();renderYear();renderMe();renderWeights();renderWater();renderGoal();renderTpl();renderExd();renderTips();renderTrend();renderWMac();renderEta();if(curTab==='cmp')renderCmp();if(curTab==='rev')renderReview();if(curTab==='rec')renderRecipes();drawWt()}
 
 // يقفل اليوم لوحده عند نص الليل
 let lastDay=key(today());
@@ -1840,6 +2008,7 @@ renderRecipes();renderExr();renderLib();
 const h=location.hash.slice(1);go(['day','rep','disc','me',...Object.keys(GROUP)].includes(h)?h:'day');
 setStore('البيانات محفوظة على الجهاز ده بس لحد ما حسابك يتوصل.');
 loadFoods();
+obMaybe();
 
 (async()=>{
   try{
@@ -1858,7 +2027,7 @@ loadFoods();
     const tk='d'+key(today());if(docs[tk]&&docs[tk].base!==baseNow())save(tk);
     lsSave();
     setStore('البيانات محفوظة على حسابك، وتقدر تفتحها من أي جهاز. محدش غيرك يقدر يشوفها.');
-    fillList();renderAll();
+    fillList();renderAll();if(!$('ob').hidden&&(docs.profile||Object.keys(docs).some(k=>/^d\d{4}-/.test(k))))obClose();
   }catch(e){setStore('البيانات محفوظة على الجهاز ده بس.')}
 })();
 }

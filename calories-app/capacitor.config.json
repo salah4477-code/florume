@@ -2,5 +2,13 @@
   "appId": "app.soraaty.calories",
   "appName": "سعراتي",
   "webDir": "www",
-  "android": { "backgroundColor": "#101C22" }
+  "android": {
+    "backgroundColor": "#101C22"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_soraaty",
+      "iconColor": "#35C99A"
+    }
+  }
 }
