@@ -458,6 +458,8 @@ button:active:not(:disabled){transform:scale(.97)}
 .port .chips{margin:0}.port .chips button{min-height:36px;padding:5px 12px}
 .rvMain .verdict{margin:0;font-size:16px}
 .big b+span{display:block;font-size:12px;margin-top:2px}
+.hc{margin:0 0 12px}.hc>button{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;color:var(--pri)}
+.hc>button svg{width:20px;height:20px}.hc .hint{margin:8px 2px 0;line-height:1.7}.hc .hint button{min-height:36px;margin-top:6px;font-size:13.5px}
 @media print{body>*:not(#prt){display:none!important}}
 </style>
 <script>
@@ -554,6 +556,7 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 <h2>النشاط والحرق</h2>
 <p class="hint" id="dBase"></p>
 <form id="fEx">
+<div class="hc" id="hcW" hidden><button type="button" class="ghost" id="hcGo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20c-1.7 0-3-1.6-3-3.5S5 12 7 12s2.5 2.3 2.5 4.5S8.7 20 7 20zM17 13c-1.7 0-3-1.6-3-3.5S15 5 17 5s2.5 2.3 2.5 4.5S18.7 13 17 13z"/></svg>هات خطوات اليوم من Health Connect</button><div class="hint" id="hcMsg" aria-live="polite"></div></div>
 <div class="ql">اختار نشاط أو أكتر عملتهم النهارده</div>
 <div class="chips" id="eChips" role="group" aria-label="النشاطات"></div>
 <div id="eRows"></div>
@@ -1078,7 +1081,7 @@ function renderExRows(){
   $('eRows').innerHTML=exSel.map((x,n)=>{const a=ACT[x.i];
     return '<div class="erow" data-n="'+n+'">'+(a[1]?'<b>'+a[0]+'</b>':'<div><label for="eN'+n+'">اسم النشاط</label><input id="eN'+n+'" data-f="nm" value="'+esc(x.nm||'')+'" placeholder="مثلاً: تنس"></div>')
     +'<div>'+(a[0]===DAYSTEPS?'<label for="eM'+n+'">خطوات</label>':CAD[a[0]]?'<span class="unit" style="margin-bottom:4px"><button type="button" data-u="m" aria-pressed="'+(x.u!=='s')+'">دقايق</button><button type="button" data-u="s" aria-pressed="'+(x.u==='s')+'">خطوات</button></span>':'<label for="eM'+n+'">دقايق</label>')
-    +(x.u==='s'?'<input id="eM'+n+'" data-f="steps" type="number" inputmode="numeric" min="0" step="100" value="'+x.steps+'" placeholder="'+(a[0]===DAYSTEPS?'مثلاً 9000':'مثلاً 6500')+'">':'<input id="eM'+n+'" data-f="min" type="number" inputmode="numeric" min="0" value="'+x.min+'">')+'</div>'
+    +(x.u==='s'?'<input id="eM'+n+'" data-f="steps" type="number" inputmode="numeric" min="0" step="1" value="'+x.steps+'" placeholder="'+(a[0]===DAYSTEPS?'مثلاً 9000':'مثلاً 6500')+'">':'<input id="eM'+n+'" data-f="min" type="number" inputmode="numeric" min="0" value="'+x.min+'">')+'</div>'
     +'<div><label for="eK'+n+'">سعرات</label><input id="eK'+n+'" data-f="kcal" type="number" inputmode="decimal" min="0" value="'+x.kcal+'" placeholder="'+(a[1]?(exMin(x)?fmt(exK(a,exMin(x))):'تلقائي'):'اكتبها')+'"></div>'
     +'<button type="button" class="x" data-rm="'+n+'" aria-label="شيل">✕</button>'
     +(x.u==='s'?'<small class="hint" style="grid-column:1/-1;margin:0">'+stepNote(x)+'</small>':'')+'</div>'}).join('');
@@ -1108,6 +1111,38 @@ $('fEx').addEventListener('submit',e=>{
   toast('اتسجل '+items.map(x=>x.name).join(' + ')+' · '+fmt(items.reduce((s,x)=>s+x.kcal,0))+' سعر',()=>{const dd=day(k);dd.ex=dd.ex.filter(y=>!ids.includes(y.id));save('d'+k);renderAll()});
 });
 renderExChips();renderExRows();
+
+// ---- خطوات الموبايل من Health Connect (في تطبيق أندرويد بس) ----
+const HC=()=>{const C=window.Capacitor;if(!C?.isNativePlatform?.()||C.getPlatform?.()!=='android')return null;return C.Plugins?.HealthPlugin||C.registerPlugin?.('HealthPlugin')||null};
+let hcRep=null;// خطوات متسجلة قبل كده لنفس اليوم هتتبدل
+const hcMsg=h=>{$('hcMsg').innerHTML=h};
+function renderHC(){$('hcW').hidden=!HC()}
+async function hcSteps(){const H=HC();if(!H)return;const btn=$('hcGo');btn.disabled=true;hcMsg('بكلم Health Connect…');
+  try{
+    const av=await H.isHealthAvailable();
+    if(!av?.available){hcMsg('Health Connect مش متسطّب على الموبايل أو محتاج تحديث. <button type="button" class="ghost" data-hc="store">نزّله من Google Play</button>');return}
+    let ok=(await H.checkHealthPermissions({permissions:['READ_STEPS']}).catch(()=>null))?.permissions?.READ_STEPS;
+    if(!ok)ok=(await H.requestHealthPermissions({permissions:['READ_STEPS']}).catch(()=>null))?.permissions?.READ_STEPS;
+    if(!ok){hcMsg('محتاج إذن «قراءة الخطوات» عشان أجيب الرقم. <button type="button" class="ghost" data-hc="settings">افتح إعدادات Health Connect</button>');return}
+    const k=key(cur),a=new Date(cur),b=+cur===+today()?new Date():addD(cur,1);
+    const r=await H.queryAggregated({startDate:a.toISOString(),endDate:b.toISOString(),dataType:'steps',bucket:'day'});
+    const st=Math.round((r?.aggregatedData||[]).reduce((s,x)=>s+(+x.value||0),0));
+    if(!st){hcMsg('مفيش خطوات في Health Connect لـ'+(+cur===+today()?'النهارده':dl(cur))+'. اتأكد إن تطبيق الخطوات (Google Fit أو Samsung Health أو الساعة) بيبعت بياناته لـ Health Connect.');return}
+    const i=ACT.findIndex(x=>x[0]===DAYSTEPS);let x=exSel.find(y=>y.i===i);if(!x){x={i,min:'',kcal:'',u:'s',steps:''};exSel.push(x)}
+    x.u='s';x.steps=st;x.kcal='';renderExChips();renderExRows();
+    const old=(day(k)?.ex||[]).find(e=>e.name===DAYSTEPS);hcRep=old?{k,id:old.id}:null;
+    hcMsg('جبت <b>'+fmt(st)+'</b> خطوة لـ'+(+cur===+today()?'النهارده لحد دلوقتي':dl(cur))+'. راجعها ودوس «أضف النشاط».'+(old?' هتتحط مكان اللي متسجل قبل كده ('+fmt(old.steps||0)+' خطوة).':''));
+    $('eRows').querySelector('.erow:last-child')?.scrollIntoView({block:'center',behavior:'smooth'});
+  }catch(e){hcMsg('حصلت مشكلة مع Health Connect: '+esc(e?.message||e))}
+  finally{btn.disabled=false}}
+$('hcGo').addEventListener('click',hcSteps);
+$('hcMsg').addEventListener('click',e=>{const H=HC(),a=e.target.closest('[data-hc]')?.dataset.hc;if(!H||!a)return;(a==='store'?H.showHealthConnectInPlayStore():H.openHealthConnectSettings()).catch(()=>{})});
+// بعد ما الخطوات الجديدة تتسجل: القديمة لنفس اليوم تتشال (والتراجع يرجّع القديمة)
+$('fEx').addEventListener('submit',()=>{if(!hcRep||hcRep.k!==key(cur))return;const R=hcRep;hcRep=null;const d=day(R.k);if(!d)return;
+  const old=d.ex.find(e=>e.id===R.id),nw=d.ex.filter(e=>e.name===DAYSTEPS&&e.id!==R.id);if(!old||!nw.length)return;
+  d.ex=d.ex.filter(e=>e.id!==R.id);save('d'+R.k);renderAll();hcMsg('');
+  toast('اتحدثت خطوات اليوم: '+fmt(nw[nw.length-1].steps||0)+' خطوة',()=>{const dd=day(R.k);dd.ex=[...dd.ex.filter(e=>!nw.some(n=>n.id===e.id)),old];save('d'+R.k);renderAll()})});
+renderHC();
 
 // ---- الذكاء الاصطناعي ----
 let ai=null;

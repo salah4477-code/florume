@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- صفحة الخصوصية اللي Health Connect بيفتحها لما تسأل ليه التطبيق محتاج الإذن -->
+    <string name="privacy_policy_url" translatable="false">file:///android_asset/public/privacy.html</string>
+</resources>
