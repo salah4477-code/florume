@@ -40,14 +40,16 @@ jobs:
           $BT/apksigner sign --ks ../debug.keystore --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android --out ../../soraaty.apk app/build/outputs/apk/debug/app-debug.apk
           $BT/apksigner verify --print-certs ../../soraaty.apk
       - name: Build AAB for Google Play
-        # بيشتغل بس لو مفتاح جوجل بلاي متحط في Settings → Secrets → Actions
+        # التوقيع بيحصل بس لو مفتاح جوجل بلاي متحط في Settings → Secrets → Actions
         env:
           PLAY_KEYSTORE_B64: ${{ secrets.PLAY_KEYSTORE_B64 }}
           PLAY_KEYSTORE_PASS: ${{ secrets.PLAY_KEYSTORE_PASS }}
         working-directory: calories-app/android
         run: |
-          if [ -z "$PLAY_KEYSTORE_B64" ] || [ -z "$PLAY_KEYSTORE_PASS" ]; then echo "::notice::مفتاح جوجل بلاي مش متحط، ملف AAB مش هيتبني"; exit 0; fi
+          # بيتبني دايماً عشان نتأكد إنه سليم، وبيتوقّع ويتنشر بس لو المفتاح موجود
           ./gradlew bundleRelease --no-daemon -q
+          ls -la app/build/outputs/bundle/release/app-release.aab
+          if [ -z "$PLAY_KEYSTORE_B64" ] || [ -z "$PLAY_KEYSTORE_PASS" ]; then echo "::notice::مفتاح جوجل بلاي مش متحط، ملف AAB اتبنى بس مش هيتوقّع ولا يتنشر"; exit 0; fi
           echo "$PLAY_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/play.jks"
           cp app/build/outputs/bundle/release/app-release.aab ../../soraaty-play.aab
           jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore "$RUNNER_TEMP/play.jks" -storepass "$PLAY_KEYSTORE_PASS" ../../soraaty-play.aab soraaty
