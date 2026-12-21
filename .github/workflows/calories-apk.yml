@@ -25,7 +25,7 @@ jobs:
         working-directory: calories-app
         run: |
           npm install --no-audit --no-fund
-          mkdir -p www && cp ../calories/index.html www/index.html
+          mkdir -p www && cp -r ../calories/. www/ && rm -f www/sw.js
           npx cap add android
           RES=android/app/src/main/res
           rm -rf $RES/drawable-land-* $RES/drawable-port-* $RES/drawable/splash.png
