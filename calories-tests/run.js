@@ -166,11 +166,14 @@ const nativeMock = cfg => {
   };
   const BS = { isGoogleBarcodeScannerModuleAvailable: async () => ({ available: true }), installGoogleBarcodeScannerModule: async () => {}, scan: async () => ({ barcodes: [{ rawValue: window.__code }] }) };
   const H = {
-    isHealthAvailable: async () => ({ available: true }), checkHealthPermissions: async () => ({ permissions: { READ_STEPS: false } }),
-    requestHealthPermissions: async () => ({ permissions: { READ_STEPS: true } }), queryAggregated: async () => ({ aggregatedData: [{ value: 8432 }] }),
-    openHealthConnectSettings: async () => {}, showHealthConnectInPlayStore: async () => {}
+    isAvailable: async () => ({ available: true, platform: 'android' }),
+    checkAuthorization: async () => ({ readAuthorized: [], readDenied: ['steps', 'weight'] }),
+    requestAuthorization: async o => ({ readAuthorized: o.read, readDenied: [] }),
+    queryAggregated: async () => ({ samples: [{ value: 8432 }] }),
+    readSamples: async () => ({ samples: [{ value: 91.4, unit: 'kilogram', startDate: '2026-12-20T07:10:00Z', endDate: '2026-12-20T07:10:00Z' }] }),
+    openHealthConnectSettings: async () => {}
   };
-  window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { LocalNotifications: LN, BarcodeScanner: BS, HealthPlugin: H } };
+  window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { LocalNotifications: LN, BarcodeScanner: BS, Health: H } };
 };
 
 test('Health Connect: 8432 خطوة بتتسجل', async () => {
@@ -181,6 +184,16 @@ test('Health Connect: 8432 خطوة بتتسجل', async () => {
   await p.click('#eAdd'); await p.tick();
   const ex = await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1'))['d2026-12-21'].ex);
   assert.equal(ex[0].steps, 8432); assert.equal(ex[0].kcal, 148);
+  await p.done();
+});
+
+test('Health Connect: الوزن بيتحط في خانة الوزن', async () => {
+  const p = await open({ ls: { profile: PROFILE }, native: nativeMock });
+  await p.click('nav [data-t=me]'); await p.tick(800);
+  assert.ok(await p.isVisible('#hcWt'));
+  await p.click('#hcWt'); await p.tick(); await p.waitForTimeout(100); await p.tick();
+  assert.equal(await p.inputValue('#pW'), '91.4');
+  assert.match(await p.innerText('#hcWtMsg'), /91\.4/);
   await p.done();
 });
 

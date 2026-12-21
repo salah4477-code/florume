@@ -1,6 +1,8 @@
 // بيتشغّل لوحده بعد "npx cap sync" (سكريبت capacitor:sync:after في package.json)
-// بيجهّز مشروع أندرويد لـ Health Connect: أقل أندرويد 8 (minSdk 26)، إذن قراءة الخطوات والوزن بس،
-// وشاشة سياسة الخصوصية اللي Health Connect بيطلبها. آمن لو اتشغّل أكتر من مرة.
+// بيجهّز مشروع أندرويد لـ Health Connect (إضافة @capgo/capacitor-health):
+// أقل أندرويد 8 (minSdk 26)، وإذن قراءة الخطوات والوزن بس. الإضافة بتعلن عن أذونات كتير
+// (قراءة وكتابة لكل حاجة)، وHealth Connect بيعرض كل إذن معلن، فبنشيل كل اللي مش محتاجينه.
+// شاشة سياسة الخصوصية جوه الإضافة نفسها، ورابطها في res/values/health.xml. آمن لو اتشغّل أكتر من مرة.
 const fs = require('fs'), path = require('path');
 const A = path.join(__dirname, '..', 'android');
 if (!fs.existsSync(A)) { console.log('[health] مفيش مجلد android، مفيش حاجة تتعمل'); process.exit(0); }
@@ -12,47 +14,18 @@ if (!/minSdkVersion\s*=\s*\d+/.test(v)) throw new Error('[health] minSdkVersion 
 v = v.replace(/minSdkVersion\s*=\s*(\d+)/, (m, n) => (+n < 26 ? 'minSdkVersion = 26' : m));
 fs.writeFileSync(vg, v);
 
-// 2) المانيفست
+// 2) المانيفست: الخطوات والوزن (قراءة بس)، وشيل الباقي
+const DROP = ["READ_ACTIVE_CALORIES_BURNED", "READ_BASAL_BODY_TEMPERATURE", "READ_BASAL_METABOLIC_RATE", "READ_BLOOD_GLUCOSE", "READ_BLOOD_PRESSURE", "READ_BODY_FAT", "READ_BODY_TEMPERATURE", "READ_DISTANCE", "READ_EXERCISE", "READ_FLOORS_CLIMBED", "READ_HEART_RATE", "READ_HEART_RATE_VARIABILITY", "READ_HEIGHT", "READ_HYDRATION", "READ_MINDFULNESS", "READ_NUTRITION", "READ_OXYGEN_SATURATION", "READ_RESPIRATORY_RATE", "READ_RESTING_HEART_RATE", "READ_SLEEP", "READ_TOTAL_CALORIES_BURNED", "READ_VO2_MAX", "WRITE_ACTIVE_CALORIES_BURNED", "WRITE_BASAL_BODY_TEMPERATURE", "WRITE_BASAL_METABOLIC_RATE", "WRITE_BLOOD_GLUCOSE", "WRITE_BLOOD_PRESSURE", "WRITE_BODY_FAT", "WRITE_BODY_TEMPERATURE", "WRITE_DISTANCE", "WRITE_FLOORS_CLIMBED", "WRITE_HEART_RATE", "WRITE_HEART_RATE_VARIABILITY", "WRITE_HEIGHT", "WRITE_HYDRATION", "WRITE_MINDFULNESS", "WRITE_NUTRITION", "WRITE_OXYGEN_SATURATION", "WRITE_RESPIRATORY_RATE", "WRITE_RESTING_HEART_RATE", "WRITE_SLEEP", "WRITE_STEPS", "WRITE_TOTAL_CALORIES_BURNED", "WRITE_VO2_MAX", "WRITE_WEIGHT"];
 const mf = path.join(A, 'app', 'src', 'main', 'AndroidManifest.xml');
 let m = fs.readFileSync(mf, 'utf8');
 if (!m.includes('xmlns:tools=')) m = m.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ');
 if (!m.includes('HEALTH-CONNECT-ROOT')) {
   if (!m.includes('</manifest>')) throw new Error('[health] </manifest> مش موجود');
-  // الإضافة بتعلن عن أذونات كتير؛ بنشيل كل اللي مش محتاجينه (Health Connect بيعرض كل إذن معلن)
-  const drop = ['READ_EXERCISE', 'READ_DISTANCE', 'READ_ACTIVE_CALORIES_BURNED', 'READ_TOTAL_CALORIES_BURNED', 'READ_HEART_RATE', 'READ_EXERCISE_ROUTE',
-    'READ_FLOORS_CLIMBED', 'READ_HEIGHT', 'READ_BODY_FAT', 'READ_LEAN_BODY_MASS', 'READ_NUTRITION'];
   m = m.replace('</manifest>', `    <!-- HEALTH-CONNECT-ROOT -->
-    <queries>
-        <package android:name="com.google.android.apps.healthdata" />
-    </queries>
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />
-${drop.map(p => `    <uses-permission android:name="android.permission.health.${p}" tools:node="remove" />`).join('\n')}
+${DROP.map(p => `    <uses-permission android:name="android.permission.health.${p}" tools:node="remove" />`).join('\n')}
 </manifest>`);
 }
-if (!m.includes('HEALTH-CONNECT-APP')) {
-  if (!m.includes('</application>')) throw new Error('[health] </application> مش موجود');
-  m = m.replace('</application>', `    <!-- HEALTH-CONNECT-APP: شاشة سبب الإذن (لحد أندرويد 13) -->
-        <activity
-            android:name="com.fit_up.health.capacitor.PermissionsRationaleActivity"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
-            </intent-filter>
-        </activity>
-        <!-- أندرويد 14 وأحدث -->
-        <activity-alias
-            android:name="ViewPermissionUsageActivity"
-            android:exported="true"
-            android:targetActivity="com.fit_up.health.capacitor.PermissionsRationaleActivity"
-            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
-                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
-            </intent-filter>
-        </activity-alias>
-    </application>`);
-}
 fs.writeFileSync(mf, m);
-
-console.log('[health] جاهز: minSdk 26 + إذن الخطوات والوزن + شاشة الخصوصية');
+console.log('[health] جاهز: minSdk 26 + قراءة الخطوات والوزن بس');
