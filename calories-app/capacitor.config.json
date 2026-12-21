@@ -9,6 +9,10 @@
     "LocalNotifications": {
       "smallIcon": "ic_stat_soraaty",
       "iconColor": "#35C99A"
+    },
+    "SystemBars": {
+      "insetsHandling": "native",
+      "style": "DARK"
     }
   }
 }

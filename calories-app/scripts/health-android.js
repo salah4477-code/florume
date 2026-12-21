@@ -1,5 +1,5 @@
 // بيتشغّل لوحده بعد "npx cap sync" (سكريبت capacitor:sync:after في package.json)
-// بيجهّز مشروع أندرويد لـ Health Connect: أقل أندرويد 8 (minSdk 26)، إذن قراءة الخطوات بس،
+// بيجهّز مشروع أندرويد لـ Health Connect: أقل أندرويد 8 (minSdk 26)، إذن قراءة الخطوات والوزن بس،
 // وشاشة سياسة الخصوصية اللي Health Connect بيطلبها. آمن لو اتشغّل أكتر من مرة.
 const fs = require('fs'), path = require('path');
 const A = path.join(__dirname, '..', 'android');
@@ -18,12 +18,15 @@ let m = fs.readFileSync(mf, 'utf8');
 if (!m.includes('xmlns:tools=')) m = m.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ');
 if (!m.includes('HEALTH-CONNECT-ROOT')) {
   if (!m.includes('</manifest>')) throw new Error('[health] </manifest> مش موجود');
-  const drop = ['READ_EXERCISE', 'READ_DISTANCE', 'READ_ACTIVE_CALORIES_BURNED', 'READ_TOTAL_CALORIES_BURNED', 'READ_HEART_RATE', 'READ_EXERCISE_ROUTE'];
+  // الإضافة بتعلن عن أذونات كتير؛ بنشيل كل اللي مش محتاجينه (Health Connect بيعرض كل إذن معلن)
+  const drop = ['READ_EXERCISE', 'READ_DISTANCE', 'READ_ACTIVE_CALORIES_BURNED', 'READ_TOTAL_CALORIES_BURNED', 'READ_HEART_RATE', 'READ_EXERCISE_ROUTE',
+    'READ_FLOORS_CLIMBED', 'READ_HEIGHT', 'READ_BODY_FAT', 'READ_LEAN_BODY_MASS', 'READ_NUTRITION'];
   m = m.replace('</manifest>', `    <!-- HEALTH-CONNECT-ROOT -->
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
     </queries>
     <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_WEIGHT" />
 ${drop.map(p => `    <uses-permission android:name="android.permission.health.${p}" tools:node="remove" />`).join('\n')}
 </manifest>`);
 }
@@ -52,12 +55,4 @@ if (!m.includes('HEALTH-CONNECT-APP')) {
 }
 fs.writeFileSync(mf, m);
 
-// 3) توحيد نسخة مكتبة Kotlin (الإضافة مكتوبة Kotlin والتطبيق Java) عشان ميحصلش تعارض Duplicate class
-const ag = path.join(A, 'app', 'build.gradle');
-let g = fs.readFileSync(ag, 'utf8');
-if (!g.includes('HEALTH-CONNECT-KOTLIN')) {
-  if (!/\ndependencies\s*\{/.test(g)) throw new Error('[health] dependencies مش موجود في app/build.gradle');
-  g = g.replace(/\ndependencies\s*\{/, m0 => m0 + '\n    // HEALTH-CONNECT-KOTLIN\n    implementation platform("org.jetbrains.kotlin:kotlin-bom:2.0.20")');
-  fs.writeFileSync(ag, g);
-}
-console.log('[health] جاهز: minSdk 26 + إذن الخطوات + شاشة الخصوصية');
+console.log('[health] جاهز: minSdk 26 + إذن الخطوات والوزن + شاشة الخصوصية');

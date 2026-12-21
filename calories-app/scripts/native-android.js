@@ -16,12 +16,20 @@ if (!m.includes('BARCODE-UI')) {
   fs.writeFileSync(mf, m);
 }
 
-// 2) Data Binding (الإضافة بتطلبه في التطبيق نفسه)
+// 2) التذكيرات مش محتاجة إذن المنبّهات الدقيقة (Google Play بيطلب تبرير ليه)، فبنشيله.
+//    الإضافة بتستخدم منبّه عادي لوحدها لو الإذن مش موجود، والتذكير ممكن يتأخر دقايق.
+m = fs.readFileSync(mf, 'utf8');
+if (!m.includes('NO-EXACT-ALARM')) {
+  if (!m.includes('xmlns:tools=')) m = m.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ');
+  m = m.replace('</manifest>', `    <!-- NO-EXACT-ALARM -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
+</manifest>`);
+  fs.writeFileSync(mf, m);
+}
+
+// 3) نسخة جوجل بلاي من غير تصغير الكود (R8)، عشان ميشيلش حاجة من الإضافات اللي بتتنادى بالاسم
 const ag = path.join(A, 'app', 'build.gradle');
 let g = fs.readFileSync(ag, 'utf8');
-if (!g.includes('BARCODE-DATABINDING')) {
-  if (!/\nandroid\s*\{/.test(g)) throw new Error('[native] android { مش موجود في app/build.gradle');
-  g = g.replace(/\nandroid\s*\{/, m0 => m0 + '\n    // BARCODE-DATABINDING\n    buildFeatures { dataBinding true }');
-  fs.writeFileSync(ag, g);
-}
-console.log('[native] جاهز: ماسح الباركود + Data Binding');
+if (/minifyEnabled\s+true/.test(g)) { g = g.replace(/minifyEnabled\s+true/g, 'minifyEnabled false'); fs.writeFileSync(ag, g); }
+
+console.log('[native] جاهز: ماسح الباركود + تذكيرات من غير منبّهات دقيقة + بناء بلاي من غير تصغير');
