@@ -33,6 +33,8 @@ async function open({ ls, ui = { ob: 1 }, native, clock = true, url = 'index.htm
   p.done = async () => { assert.deepEqual(errs, [], 'أخطاء JavaScript في الصفحة'); await p.close(); if (block) srv.close(); };
   return p;
 }
+// لوحة الإضافة (من تحت): تتفتح من زرار + لو مقفولة
+async function sheet(p) { await p.tick(600); if (await p.isHidden('#addSheet')) { await p.click('#fabAdd'); await p.tick(400); await p.waitForTimeout(350); } }
 const items = p => p.$$eval('#dItems li', a => a.map(x => x.innerText.replace(/\s+/g, ' ').trim()));
 
 // ===================== قاعدة الأصناف =====================
@@ -59,8 +61,8 @@ test('لو ملف الأصناف مش موجود، النسخة اللي جوه 
 // ===================== التسجيل والحساب =====================
 test('تسجيل أكل وشرب وحساب السعرات', async () => {
   const p = await open({ ls: { profile: PROFILE } });
-  await p.fill('#iName', 'فول مدمس'); await p.fill('#iAmt', '200'); await p.click('#fAdd button[type=submit]'); await p.tick();
-  await p.click('.seg button[data-k=drink]'); await p.fill('#iName', 'شاي بسكر'); await p.fill('#iAmt', '250'); await p.click('#fAdd button[type=submit]'); await p.tick();
+  await sheet(p); await p.fill('#iName', 'فول مدمس'); await p.fill('#iAmt', '200'); await p.click('#fAdd button[type=submit]'); await p.tick();
+  await sheet(p); await p.click('.seg button[data-k=drink]'); await p.fill('#iName', 'شاي بسكر'); await p.fill('#iAmt', '250'); await p.click('#fAdd button[type=submit]'); await p.tick();
   const L = await items(p);
   assert.equal(L.length, 2);
   assert.match(L[0], /فول مدمس/); assert.match(L[1], /شاي بسكر/);
@@ -98,12 +100,12 @@ test('تسجيل الخطوات بعدد مش مدوّر (8432)', async () => {
 // ===================== البحث والحصص =====================
 test('البحث بيتجاهل التشكيل، و"فول" لوحدها = فول مدمس', async () => {
   const p = await open({ ls: { profile: PROFILE } });
-  await p.click('#iName'); await p.fill('#iName', 'فُول مُدَمَّس'); await p.tick(200);
+  await sheet(p); await p.click('#iName'); await p.fill('#iName', 'فُول مُدَمَّس'); await p.tick(200);
   assert.ok(+(await p.getAttribute('#iKcal', 'placeholder')).replace(/\D/g, '') >= 0);
   await p.fill('#iName', 'فول'); await p.fill('#iAmt', '200'); await p.tick(200);
   await p.click('#fAdd button[type=submit]'); await p.tick();
   assert.match((await items(p)).pop(), /فول مدمس/);
-  await p.fill('#iName', 'بيضه'); await p.tick(200);
+  await sheet(p); await p.fill('#iName', 'بيضه'); await p.tick(200);
   const sug = await p.$$eval('#sug button span', a => a.map(x => x.textContent));
   assert.ok(sug.length && /بيض/.test(sug[0]), 'أول اقتراح لـ بيضه: ' + sug[0]);
   assert.ok(!sug.slice(0, 3).some(s => /رز أبيض/.test(s)), 'بيضه طلّعت رز أبيض');
@@ -112,7 +114,7 @@ test('البحث بيتجاهل التشكيل، و"فول" لوحدها = فو�
 
 test('الحصص الجاهزة: طبق رز مرتين = 2 طبق', async () => {
   const p = await open({ ls: { profile: PROFILE } });
-  await p.fill('#iName', 'رز أبيض مطبوخ'); await p.dispatchEvent('#iName', 'input'); await p.tick(150);
+  await sheet(p); await p.fill('#iName', 'رز أبيض مطبوخ'); await p.dispatchEvent('#iName', 'input'); await p.tick(150);
   const ports = await p.$$eval('#iPort button', a => a.map(x => x.innerText.replace(/\s+/g, ' ')));
   assert.ok(ports.some(x => /طبق/.test(x)), 'مفيش حصة طبق: ' + ports);
   await p.click('#iPort [data-pi="0"]'); const g1 = +(await p.inputValue('#iAmt'));
@@ -136,9 +138,35 @@ function history() {
   return docs;
 }
 
+test('لوحة الإضافة: زرار الوجبة بيختارها، وبتتقفل بعد الإضافة وبزرار الرجوع', async () => {
+  const p = await open({ ls: { profile: PROFILE } });
+  assert.ok(await p.isHidden('#addSheet'));
+  assert.equal(await p.$$eval('#dItems .meal.em', a => a.length), 4, 'الوجبات الفاضية مش ظاهرة');
+  await p.click('#dItems [data-addm=d]'); await p.tick(400);
+  assert.ok(await p.isVisible('#addSheet')); assert.equal(await p.inputValue('#iMeal'), 'd');
+  await p.fill('#iName', 'رز أبيض مطبوخ'); await p.fill('#iAmt', '150'); await p.click('#fAdd button[type=submit]'); await p.tick(800);
+  assert.ok(await p.isHidden('#addSheet'), 'اللوحة متقفلتش بعد الإضافة');
+  assert.equal(await p.$$eval('#dItems .meal:not(.em)', a => a.length), 1);
+  await p.click('#fabAdd'); await p.tick(400); assert.ok(await p.isVisible('#addSheet'));
+  await p.goBack(); await p.tick(800); assert.ok(await p.isHidden('#addSheet'), 'زرار الرجوع مقفلش اللوحة');
+  // يوم قديم مقفول: مفيش زرار +
+  await p.click('#dPrev'); await p.tick(400);
+  assert.ok(await p.isHidden('#fabAdd'));
+  await p.done();
+});
+
+test('أيقونات الأصناف حسب القسم', async () => {
+  const p = await open({ ls: { profile: PROFILE, 'd2026-12-21': { date: '2026-12-21', ex: [], base: 2201, ts: 1, items: [
+    { id: 'a', kind: 'food', name: 'رز أبيض مطبوخ', amt: 200, unit: 'g', kcal: 260, meal: 'l' }, { id: 'b', kind: 'food', name: 'بيض مسلوق', amt: 100, unit: 'g', kcal: 155, meal: 'b' },
+    { id: 'c', kind: 'drink', name: 'شاي بسكر', amt: 250, unit: 'ml', kcal: 60, meal: 'b' }] } } });
+  const ic = await p.$$eval('#dItems li', a => a.map(x => x.querySelector('.fi').textContent + x.querySelector('.n').firstChild.textContent));
+  assert.deepEqual(ic.sort(), ['☕شاي بسكر', '🍚رز أبيض مطبوخ', '🥚بيض مسلوق'].sort());
+  await p.done();
+});
+
 test('أكلت ده تاني: بيضيف نفس الكمية، والرجوع بيشيله', async () => {
   const p = await open({ ls: history() });
-  await p.click('#againW summary'); await p.click('#againL [data-ag="0"]'); await p.tick();
+  await sheet(p); await p.click('#againW summary'); await p.click('#againL [data-ag="0"]'); await p.tick();
   assert.equal((await items(p)).length, 1);
   await p.click('#toastU'); await p.tick();
   assert.equal((await items(p)).length, 0);
@@ -210,7 +238,7 @@ test('التذكيرات: بتتجدول 7 أيام، وتذكير الوجبة 
   // الساعة 1:30: مية 11 الصبح عدّت فمتتجدولش، ومية 2 الضهر لسه
   assert.ok(!today.some(n => n.id === 1003), 'تذكير مية فات معاده'); assert.ok(today.some(n => n.id === 1004), 'تذكير مية 2 الضهر ناقص');
   await p.click('nav [data-t=day]'); await p.tick(800);
-  await p.fill('#iName', 'رز أبيض مطبوخ'); await p.fill('#iAmt', '200'); await p.selectOption('#iMeal', 'l'); await p.click('#fAdd button[type=submit]'); await p.tick(1500);
+  await sheet(p); await p.fill('#iName', 'رز أبيض مطبوخ'); await p.fill('#iAmt', '200'); await p.selectOption('#iMeal', 'l'); await p.click('#fAdd button[type=submit]'); await p.tick(1500);
   L = await pend();
   assert.ok(!L.some(n => n.id === 1001), 'تذكير الغدا متلغاش بعد التسجيل');
   assert.ok(L.some(n => n.id === 1011), 'تذكير غدا بكرة اتلغى غلط');
@@ -224,7 +252,7 @@ test('الباركود: من Open Food Facts، ولو مش موجود يتكتب
     r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
       body: JSON.stringify(ok ? { status: 1, product: { product_name_ar: 'زبادي جهينة', brands: 'Juhayna', quantity: '105 g', nutriments: { 'energy-kcal_100g': 62, proteins_100g: 3.4, carbohydrates_100g: 4.6, fat_100g: 3.3 } } } : { status: 0 }) });
   });
-  const scan = async code => { await p.evaluate(c => window.__code = c, code); await p.click('#bcGo'); for (let i = 0; i < 15; i++) { await p.tick(100); await p.waitForTimeout(20); } };
+  const scan = async code => { await p.evaluate(c => window.__code = c, code); await sheet(p); await p.click('#bcGo'); for (let i = 0; i < 15; i++) { await p.tick(100); await p.waitForTimeout(20); } };
   await scan('6221000000017');
   assert.equal(await p.inputValue('#iName'), 'زبادي جهينة');
   await scan('111');
