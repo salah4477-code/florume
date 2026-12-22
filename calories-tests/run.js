@@ -299,6 +299,118 @@ test('شاشة أول مرة مبتظهرش لو فيه بيانات', async () 
   await p.done();
 });
 
+// ===================== v12: طريقة الطبخ، تصوير الأكل، المدرب =====================
+test('طريقة الطبخ: فراخ مشوية فحم من غير جلد أقل سعرات وبتتسجل باسمها', async () => {
+  const p = await open({ ls: { profile: PROFILE } });
+  const base = await p.evaluate(() => window.__dbg().FOOD.find(x => x[0] === 'فراخ مشوية'));
+  await sheet(p); await p.fill('#iName', 'فراخ مشوية'); await p.fill('#iAmt', '200'); await p.tick();
+  assert.ok(await p.isVisible('#iVarW'), 'اختيارات طريقة الطبخ مش ظاهرة');
+  assert.deepEqual(await p.$$eval('#iVar .vl', a => a.map(x => x.textContent)), ['الجلد', 'الشوي']);
+  await p.click('#iVar [data-vg=skin][data-vi="1"]'); await p.click('#iVar [data-vg=grill][data-vi="0"]'); await p.tick();
+  assert.match(txt(await p.textContent('#iMac')), /فراخ مشوية \(من غير جلد، فحم\)/);
+  await p.click('#fAdd button[type=submit]'); await p.tick();
+  const it = (await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1'))))['d2026-12-21'].items[0];
+  assert.equal(it.name, 'فراخ مشوية (من غير جلد، فحم)');
+  const P = base[2] * 1.08, F = base[4] * .45 * .92, k = base[1] + 4 * (P - base[2]) + 9 * (F - base[4]);
+  assert.equal(it.kcal, Math.round(k * 2)); assert.ok(it.kcal < base[1] * 2 * .85, 'السعرات مقلّتش: ' + it.kcal);
+  assert.equal(it.p, +(+(P).toFixed(1) * 2).toFixed(1)); assert.ok(it.f < base[4] * 2 * .5);
+  assert.match((await items(p))[0], /🍗/);
+  // طعمية: إير فراير، والفول (مفيهوش دهون تقريباً) مفيهوش «دهن قليل»
+  await sheet(p); await p.fill('#iName', 'طعمية'); await p.tick();
+  assert.match(txt(await p.textContent('#iVar')), /إير فراير/);
+  await p.fill('#iName', 'فول مدمس'); await p.tick();
+  const fv = txt(await p.textContent('#iVar'));
+  assert.ok(!/دهن قليل/.test(fv) && /دهن زيادة/.test(fv), fv);
+  await p.fill('#iName', 'خيار'); await p.tick(); assert.ok(await p.isHidden('#iVarW'));
+  await p.done();
+});
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP4z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64');
+test('تصوير الأكل: Gemini بمفتاحك، والأصناف المعروفة بتتحسب من القايمة', async () => {
+  const p = await open({ ls: { profile: PROFILE }, ui: { ob: 1, gk: 'TESTKEY' } });
+  let req = null;
+  await p.route('https://generativelanguage.googleapis.com/**', async r => {
+    req = { url: r.request().url(), key: r.request().headers()['x-goog-api-key'], body: JSON.parse(r.request().postData()) };
+    const out = { items: [{ name: 'فول مدمس', kind: 'food', grams: 200, kcal: 999, protein_g: 1, carbs_g: 1, fat_g: 1 }, { name: 'سلطة بالرمان', kind: 'food', grams: 100, kcal: 50, protein_g: 1, carbs_g: 8, fat_g: 2 }], note: 'طبق فول وسلطة.' };
+    await r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(out) }] } }] }) });
+  });
+  await sheet(p); await p.setInputFiles('#phF2', { name: 'a.png', mimeType: 'image/png', buffer: PNG });
+  for (let i = 0; i < 20 && !(await p.$('#phAdd')); i++) { await p.tick(200); await p.waitForTimeout(100); }
+  assert.ok(req, 'مفيش طلب اتبعت'); assert.equal(req.key, 'TESTKEY'); assert.match(req.url, /models\/gemini-flash-latest:generateContent$/);
+  assert.equal(req.body.contents[0].parts[1].inlineData.mimeType, 'image/jpeg'); assert.ok(req.body.contents[0].parts[1].inlineData.data.length > 50);
+  assert.match(req.body.contents[0].parts[0].text, /فول مدمس/);
+  assert.equal(txt(await p.textContent('#phMsg')), 'طبق فول وسلطة.');
+  const rows = await p.$$eval('#phR li', a => a.map(x => x.innerText.replace(/\s+/g, ' ').trim()));
+  assert.equal(rows.length, 2); assert.match(rows[0], /من القايمة/); assert.match(rows[0], /220$/); assert.match(rows[1], /تقدير الذكاء الاصطناعي/);
+  await p.fill('[data-pg="1"]', '150'); await p.dispatchEvent('[data-pg="1"]', 'change'); await p.tick();
+  assert.match(txt(await p.$eval('#phR li:nth-child(2)', x => x.innerText)), /75$/);
+  await p.click('#phAdd'); await p.tick(600);
+  const its = (await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1'))))['d2026-12-21'].items;
+  assert.deepEqual(its.map(x => [x.name, x.amt, x.kcal]), [['فول مدمس', 200, 220], ['سلطة بالرمان', 150, 75]]);
+  assert.equal(its[1].f, 3);
+  await p.done();
+});
+
+test('تصوير الأكل: من غير مفتاح بيقولك تظبطه، والمفتاح الغلط بيتقال', async () => {
+  const p = await open({ ls: { profile: PROFILE } });
+  await sheet(p); await p.setInputFiles('#phF2', { name: 'a.png', mimeType: 'image/png', buffer: PNG }); await p.tick();
+  assert.ok(await p.$('#phSet'), 'مفيش زرار ظبّط المفتاح');
+  await p.click('#phSet'); await p.tick(800);
+  await p.route('https://generativelanguage.googleapis.com/**', r => r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: { status: 'INVALID_ARGUMENT', message: 'API key not valid. Please pass a valid API key.' } }) }));
+  await p.fill('#gk', 'BAD'); await p.click('#gkSave'); for (let i = 0; i < 10; i++) { await p.tick(200); await p.waitForTimeout(50); }
+  assert.match(txt(await p.textContent('#gkMsg')), /المفتاح مش شغال/);
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('calories.ui')).gk), undefined);
+  await p.done();
+});
+
+const lastBot = p => p.$$eval('#chL .b.bot', a => a[a.length - 1].innerText.replace(/\s+/g, ' ').trim());
+async function say(p, t) { await p.fill('#chT', t); await p.click('#chF button[type=submit]'); await p.tick(300); }
+test('المدرب: «عندي كورة الساعة 8 بالليل ساعة ونص» بيطلّع جدول ويسجّل الماتش', async () => {
+  const p = await open({ ls: { profile: PROFILE }, native: nativeMock });
+  assert.match(txt(await p.textContent('#coachCard')), /عندك تمرين أو ماتش/);
+  await p.click('#coachGo'); await p.tick();
+  await say(p, 'عندي كورة الساعة 8 بالليل ساعة ونص');
+  const b = await lastBot(p);
+  assert.match(b, /الماتش الساعة 8 م لمدة 90 دقيقة/);
+  const times = await p.$$eval('#chL .b.bot:last-child .ctl .ct', a => a.map(x => x.textContent));
+  assert.deepEqual(times, ['5 م', '6 م', '7:10 م', '7:50 م', '8 م', '9:45 م', '10 م', '11 م']);
+  assert.match(b, /هتحرق حوالي 837 سعر/);
+  const ui = await p.evaluate(() => JSON.parse(localStorage.getItem('calories.ui')).coach);
+  assert.deepEqual([ui.k, ui.sp, ui.min, ui.h, ui.m], ['2026-12-21', 'كورة', 90, 20, 0]);
+  await p.click('#chQ [data-cq="@log"]'); await p.tick();
+  const ex = (await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1'))))['d2026-12-21'].ex;
+  assert.deepEqual(ex.map(x => [x.name, x.min, x.kcal]), [['كورة', 90, 837]]);
+  await p.click('#chQ [data-cq="@rem"]'); await p.tick(600);
+  const ids = await p.evaluate(() => __pend.map(n => n.id).sort());
+  assert.deepEqual(ids, [1100, 1101, 1102, 1103, 1104, 1105, 1106, 1107]);
+  await p.click('#chX'); await p.tick(400);
+  assert.ok(await p.isHidden('#coachW'));
+  assert.match(txt(await p.textContent('#coachSub')), /الماتش الساعة 8 م/); assert.match(txt(await p.textContent('#coachTl')), /5 م.*وجبة قبل التمرين بـ 3 ساعات.*6 م.*اشرب مية/); assert.equal(await p.$$eval('#coachTl li', a => a.length), 2);
+  await p.done();
+});
+
+test('المدرب: بيسأل لو الميعاد مش واضح، وبيرد على «فاضلي كام»', async () => {
+  const p = await open({ ls: { profile: PROFILE } });
+  await p.click('#coachGo'); await p.tick();
+  await say(p, 'عندي جيم الساعة 9');
+  assert.match(await lastBot(p), /الساعة 9 الصبح ولا بالليل/);
+  await p.click('#chQ [data-cq="9 بالليل"]'); await p.tick();
+  assert.match(await lastBot(p), /الجيم الساعة 9 م لمدة 60 دقيقة \(المدة المعتادة/);
+  // تعديل نفس التمرين من غير ما يبدأ من الأول
+  await say(p, 'لا ساعتين');
+  assert.match(await lastBot(p), /الجيم الساعة 9 م لمدة 120 دقيقة\./);
+  await say(p, 'كلام ملوش علاقة');
+  assert.match(await lastBot(p), /مفهمتش/);
+  await say(p, 'كورة الساعة 7 الصبح');
+  assert.match(await lastBot(p), /الماتش بكرة الساعة 7 ص لمدة 90 دقيقة/);
+  assert.ok(!/وجبة قبل التمرين بـ 3/.test(await lastBot(p)), 'الصبح بدري مفيش وجبة كبيرة قبلها');
+  await say(p, 'فاضلي كام النهارده؟');
+  assert.match(await lastBot(p), /فاضلك النهارده \d/);
+  await say(p, 'كمان 30 دقيقة عندي جري');
+  assert.match(await lastBot(p), /جري الساعة 2 م لمدة 40 دقيقة/);
+  await p.done();
+});
+
 // ===================== كل الشاشات =====================
 test('كل التبويبات بتفتح من غير أخطاء', async () => {
   const p = await open({ ls: history() });

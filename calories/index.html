@@ -503,6 +503,21 @@ button.sm{min-height:36px;padding:0 14px;font-size:14px;border-radius:99px;color
 .ob .acts{margin-top:18px}.ob .acts>button{flex:1}.ob .chips button{font-size:15px;padding:10px 16px}
 .ob .sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.ob .sum div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}.ob .sum b{display:block;font-size:22px}.ob .sum span{color:var(--mut);font-size:13px}
 .ob .skip{background:none;border:0;color:var(--mut);font:inherit;text-decoration:underline;cursor:pointer;padding:8px}
+/* v12: طريقة الطبخ + تصوير الأكل + المدرب */
+.vg{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 8px}.vg .vl{font-size:13px;color:var(--mut);min-width:64px}.vg .chips{margin:0}.vg button small{font-size:11.5px;opacity:.85;font-weight:600}
+.phx .acts{margin:0 0 10px;flex-wrap:wrap}.phx #phMsg{margin:0 0 8px}
+.phl li{align-items:center;gap:8px}.phl .n{display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:0}.phl .pt{flex:1;min-width:0}.phl .pt small{display:block}.phl input[type=checkbox]{width:20px;height:20px;min-height:0;min-width:20px;flex:none;vertical-align:middle;accent-color:var(--pri);margin:0}
+.phl .pg{display:flex;align-items:center;gap:4px;flex:none}.phl .pg input{width:72px;min-height:38px;padding:6px 8px;text-align:center}.phl .pg small{color:var(--mut);font-size:12px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--pri);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}@keyframes spin{to{transform:rotate(360deg)}}
+.coach .chd{display:flex;gap:12px;align-items:center}.coach .cav{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;font-size:24px;background:color-mix(in srgb,var(--pri) 16%,transparent);flex:none}.coach .chd b{display:block;font-size:17px}.coach .chd small{color:var(--mut);font-size:13.5px;line-height:1.5;display:block}.coach .acts{margin-top:12px}
+.ctl{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}.ctl li{display:grid;grid-template-columns:58px 26px 1fr;gap:8px;align-items:start}.ctl .ct{font-weight:700;font-size:13px;color:var(--pri);padding-top:2px;white-space:nowrap}.ctl .ci{font-size:19px;line-height:1.2}.ctl b{display:block;font-size:14.5px}.ctl small{display:block;color:var(--mut);font-size:13px;line-height:1.55}.ctl li.done{opacity:.45}
+.coachW .wrap{display:flex;flex-direction:column;min-height:calc(100vh - 50px)}
+.chat{flex:1;padding:6px 0 10px}.chat .b{max-width:90%;width:fit-content;padding:11px 14px;border-radius:20px;margin:8px 0;line-height:1.65;font-size:15px;background:var(--card);border:1px solid var(--line);border-start-start-radius:6px}
+.chat .b.me{margin-inline-start:auto;background:var(--pri);color:#05211A;border:0;border-start-start-radius:20px;border-start-end-radius:6px;font-weight:600}
+.chat .b ul{margin:6px 0 0;padding-inline-start:18px}.chat .b .ctl{margin-top:10px}
+#chQ{margin:4px 0 8px}
+.chIn{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:var(--bg)}.chIn input{flex:1;min-width:0}.chIn button{flex:none;padding-inline:18px}
+ol.steps{margin:6px 0 12px;padding-inline-start:20px;line-height:1.8}ol.steps a{color:var(--pri)}
 </style>
 <script>
 // تفضيلات الجهاز بتتطبق قبل الرسم عشان الشاشة متنورش لحظة
@@ -569,12 +584,16 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 </div>
 <div class="acts"><button class="pri" type="submit">احفظ المنتج</button><button type="button" class="ghost" id="bcX">إلغاء</button></div>
 </form></div>
+<div class="phx" id="phW"><div class="acts"><button type="button" class="ghost" id="phCam">📷 صوّر أكلك</button><button type="button" class="ghost" id="phGal">🖼️ من الصور</button></div>
+<input type="file" id="phF1" accept="image/*" capture="environment" hidden><input type="file" id="phF2" accept="image/*" hidden>
+<div class="hint" id="phMsg" aria-live="polite"></div><div id="phR"></div></div>
 <form id="fAdd" class="row">
 <div><label for="iName">الصنف</label><input id="iName" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="مثلاً: فول مدمس" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false"><div class="sug" id="sug" role="listbox" hidden></div></div>
 <div><div class="lr"><label for="iAmt" id="lAmt">الكمية</label><span class="unit" id="iUnit" role="group" aria-label="الوحدة"><button type="button" data-u="w" aria-pressed="true" id="uW">جرام</button><button type="button" data-u="n" aria-pressed="false">عدد</button></span></div><input id="iAmt" type="number" inputmode="decimal" min="0" step="any"></div>
 <div><label for="iKcal">السعرات</label><input id="iKcal" type="number" inputmode="decimal" min="0" step="any" placeholder="تلقائي"></div>
 <div><label for="iMeal">الوجبة</label><select id="iMeal"><option value="b">فطار</option><option value="l">غدا</option><option value="d">عشا</option><option value="s">سناك</option></select></div>
 <div id="iPcW" hidden><label for="iPc">وزن الواحدة (جرام)</label><input id="iPc" type="number" inputmode="decimal" min="0" step="any" placeholder="تقريباً"></div>
+<div id="iVarW" class="port" style="grid-column:1/-1" hidden><div class="ql">طريقة الطبخ (بتغيّر السعرات)</div><div id="iVar"></div></div>
 <div id="iPortW" class="port" style="grid-column:1/-1" hidden><div class="ql">حصص جاهزة (دوسة تحط الوزن، ودوسة تانية تزوّد حصة)</div><div class="chips" id="iPort" role="group" aria-label="حصص جاهزة"></div></div>
 <div style="grid-column:1/-1;margin:-2px 0 0;font-weight:600;color:var(--ink)" class="hint" id="iMac"></div>
 <details class="more"><summary>بروتين وكارب ودهون (اختياري)</summary>
@@ -609,6 +628,7 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 </div>
 </div></div>
 <div class="card" id="mealsBox"><div class="h2r"><h2>وجبات اليوم</h2><button type="button" class="ghost sm" id="mealsAdd" aria-label="أضف أكل أو شرب">+ أضف</button></div><div id="dItems"></div></div>
+<div class="card coach" id="coachCard"><div class="chd"><span class="cav" aria-hidden="true">🏃</span><div><b>المدرب</b><small id="coachSub"></small></div></div><ol class="ctl" id="coachTl" hidden></ol><div class="acts"><button type="button" class="pri" id="coachGo">كلّم المدرب</button></div></div>
 <div id="tips" aria-live="polite"></div>
 <div class="card" id="waterBox"><h2>المية</h2><div class="cups" id="cups"></div><div class="wrow"><button class="ib" id="wMinus" aria-label="شيل كوباية">−</button><button class="ib" id="wPlus" aria-label="زود كوباية">+</button><span class="hint" style="margin:0" id="wTxt"></span><span class="wgoal">الهدف<button class="ib" id="wgM" aria-label="قلل هدف المية">−</button><b id="wgV"></b><button class="ib" id="wgP" aria-label="زود هدف المية">+</button></span></div></div>
 <div class="card" id="exBox">
@@ -739,6 +759,12 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 </div>
 <div class="card"><h2>أصناف ضفتها بنفسك</h2><p class="hint">أي صنف تكتب سعراته بإيدك أو يتحسب بالذكاء الاصطناعي بيتحفظ هنا ويظهر في الاقتراحات.</p><ul class="list" id="myFoods"></ul></div>
 <div class="card"><h2>وجباتي المحفوظة</h2><p class="hint">من صفحة اليوم دوس على علامة الحفظ جنب أي وجبة، وبعد كده تضيفها كلها بدوسة واحدة.</p><ul class="list" id="tplList"></ul></div>
+<div class="card" id="aiBox"><h2>تصوير الأكل <span class="badge" id="aiSt"></span></h2>
+<p class="hint">صوّر طبقك والتطبيق يعرف الأصناف وكمياتها وسعراتها. بيستخدم Gemini من جوجل بمفتاح مجاني من حسابك إنت. محتاج نت، والصورة بتتبعت لجوجل بس لما تصوّر.</p>
+<ol class="hint steps"><li>افتح <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> وادخل بحساب جوجل بتاعك.</li><li>دوس <b>Create API key</b> وانسخ المفتاح.</li><li>الصقه هنا ودوس «احفظ وجرّب».</li></ol>
+<label for="gk">المفتاح</label><input id="gk" type="password" autocomplete="off" spellcheck="false" dir="ltr" placeholder="AIza...">
+<div class="acts" style="margin-top:10px"><button type="button" class="pri" id="gkSave">احفظ وجرّب</button><button type="button" class="ghost" id="gkDel" hidden>امسح المفتاح</button></div>
+<p class="msg" id="gkMsg" aria-live="polite"></p></div>
 <div class="card rem" id="remBox"><h2>التذكيرات</h2>
 <p class="hint" id="remHint">بتوصلك على الموبايل حتى لو التطبيق مقفول ومن غير نت. ولو سجّلت الوجبة قبل معادها، تذكيرها بتاع اليوم ده بيتلغي لوحده.</p>
 <div class="setrow"><label><input type="checkbox" id="rOn_b">الفطار</label><input type="time" id="rT_b" value="10:00" aria-label="معاد تذكير الفطار"></div>
@@ -796,6 +822,9 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 <p class="hint">تقدر تغيّر أي حاجة بعدين من «أنا». الأرقام تقديرية ومش بديل عن استشارة متخصص.</p>
 <div class="acts"><button type="button" class="pri" data-ob="done">يلا نسجّل أول وجبة</button></div></div>
 </div></div>
+<div class="qs coachW" id="coachW" hidden role="dialog" aria-modal="true" aria-labelledby="chH"><div class="wrap"><div class="shHd"><h2 id="chH">🏃 المدرب</h2><button type="button" class="ib" id="chX" aria-label="اقفل">✕</button></div>
+<div id="chL" class="chat" aria-live="polite"></div><div class="chips" id="chQ"></div>
+<form id="chF" class="chIn"><input id="chT" autocomplete="off" aria-label="اكتب للمدرب" placeholder="مثلاً: عندي كورة الساعة 8 بالليل"><button class="pri" type="submit">ابعت</button></form></div></div>
 <div class="qs" id="privW" hidden role="dialog" aria-modal="true" aria-labelledby="privH"><div class="wrap"><div class="shHd"><h2 id="privH">سياسة الخصوصية</h2><button type="button" class="ib" id="privX" aria-label="اقفل">✕</button></div><iframe id="privF" title="سياسة الخصوصية" style="width:100%;height:calc(100vh - 110px);border:1px solid var(--line);border-radius:18px;background:#101C22"></iframe></div></div>
 <div class="qs" id="qs" hidden role="dialog" aria-modal="true" aria-label="بحث في التطبيق"><div class="wrap">
 <div class="qsh"><div class="srch" style="flex:1;margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="qsI" type="search" placeholder="دوّر في الأكل والوصفات والتمارين والمعلومات" aria-label="بحث في كل التطبيق" autocomplete="off"></div><button type="button" class="ghost" id="qsX">إغلاق</button></div>
@@ -868,7 +897,7 @@ function loadFoods(){
     if(t!==FOODSTR){useFoods(d,'file');fillList();renderRecipes();renderAll()}else FOODSRC='file';return FOODSRC
   }).catch(()=>FOODSRC);
 }
-const catOf=n=>CATOF[n]||'أصناف ضفتها';
+const catOf=n=>CATOF[n]||CATOF[vBase(n)]||'أصناف ضفتها';
 let um='w';
 const pieceOf=n=>{n=n.trim();return prof().pcs?.[n]||PIECE[n]||PIECE[pre(n)]||(n?PIECE[resolve(n)?.[0]]:null)||(kind==='drink'&&n?[250,'كوباية']:null)};
 // الكمية بالجرام: الوزن مباشرة، أو العدد × وزن الواحدة
@@ -993,13 +1022,13 @@ $('iName').addEventListener('blur',()=>setTimeout(()=>{$('sug').hidden=true},150
 function autoK(){
   const nm=$('iName').value.trim();
   if(portSel&&(portSel.name!==nm||um!=='w'||Math.abs(+$('iAmt').value-portSel.g*portSel.n)>.05))portSel=null;
-  unitUI();renderPort();
-  const f=lookup(nm)||resolve(nm),a=amtG(),pc=pieceOf($('iName').value);
+  unitUI();renderPort();renderVar();
+  const fb=lookup(nm)||resolve(nm),f=vApply(fb),a=amtG(),pc=pieceOf($('iName').value);
   $('iKcal').placeholder=f&&a?fmt(f[1]*a/100):'تلقائي';
   const has=f&&a&&f[2]!=null;
   [['iP',2],['iC',3],['iF',4]].forEach(([id,j])=>$(id).placeholder=has?g(f[j]*a/100):'اختياري');
-  $('iMac').textContent=(f&&f[0]!==nm&&!lookup(nm)&&$('iKcal').value===''?'هيتسجل كـ «'+f[0]+'»'+(a?' · ':''):'')+(um==='n'&&a?g(+$('iAmt').value)+' '+(pc?.[1]||'حبة')+' ≈ '+fmt(a)+(kind==='food'?' جرام':' مللي')+(f?' · '+fmt(f[1]*a/100)+' سعر':''):portSel&&a?g(portSel.n)+' '+portSel.l+' ≈ '+fmt(a)+(kind==='food'?' جرام':' مللي')+(f?' · '+fmt(f[1]*a/100)+' سعر':''):'');
-  $('bAi').hidden=!ai||!$('iName').value.trim()||!!lookup(nm);
+  $('iMac').textContent=(f&&f[0]!==nm&&(!lookup(nm)||f!==fb)&&$('iKcal').value===''?'هيتسجل كـ «'+f[0]+'»'+(a?' · ':''):'')+(um==='n'&&a?g(+$('iAmt').value)+' '+(pc?.[1]||'حبة')+' ≈ '+fmt(a)+(kind==='food'?' جرام':' مللي')+(f?' · '+fmt(f[1]*a/100)+' سعر':''):portSel&&a?g(portSel.n)+' '+portSel.l+' ≈ '+fmt(a)+(kind==='food'?' جرام':' مللي')+(f?' · '+fmt(f[1]*a/100)+' سعر':''):'');
+  $('bAi').hidden=!(ai||GK())||!$('iName').value.trim()||!!lookup(nm);
 }
 function renderDay(){
   const k=key(cur),d=day(k),cl=closed(k),fut=cur>today();
@@ -1059,14 +1088,14 @@ $('fAdd').addEventListener('submit',e=>{
   let pcl=prt?prt.l:null;
   if(um==='n'){const known=pieceOf(name);pcl=known?.[1]||'حبة';
     if(+$('iPc').value){const p={...prof()};p.pcs={...(p.pcs||{}),[name]:[+$('iPc').value,pcl]};docs.profile=p;save('profile')}}
-  const f=lookup(name);
+  const f0=lookup(name),f=vApply(f0);if(f&&f!==f0)name=f[0];
   let kc=$('iKcal').value===''?null:+$('iKcal').value;
   const man={};[['p','iP'],['c','iC'],['f','iF']].forEach(([k,id])=>{if($(id).value!=='')man[k]=+$(id).value});
   const hasM=Object.keys(man).length>0,known=f&&f[2]!=null;
   const auto=j=>known?f[j]*amt/100:0;
   const m=hasM||known?{p:+(man.p??auto(2)).toFixed(1),c:+(man.c??auto(3)).toFixed(1),f:+(man.f??auto(4)).toFixed(1)}:{};
   if(kc==null&&!f&&hasM)kc=m.p*4+m.c*4+m.f*9;
-  if(kc==null&&!f){$('addMsg').textContent='الصنف ده مش عندي. اكتب سعراته بإيدك'+(ai?' أو دوس "احسب سعراته بالذكاء الاصطناعي".':'.');return}
+  if(kc==null&&!f){$('addMsg').textContent='الصنف ده مش عندي. اكتب سعراته بإيدك'+(ai||GK()?' أو دوس "احسب سعراته بالذكاء الاصطناعي".':'.');return}
   if(kc==null)kc=f[1]*amt/100;
   // صنف جديد، أو صنف من أصنافك مكانش ليه تفاصيل: يتحفظ لكل 100
   const u=kind==='food'?'g':'ml',mineF=(prof().foods||[]).find(x=>x.n===name&&x.u===u);
@@ -1272,17 +1301,17 @@ renderHC();
 // ---- الذكاء الاصطناعي ----
 let ai=null;
 $('bAi').addEventListener('click',async()=>{
-  const name=$('iName').value.trim();if(!name||!ai)return;
+  const name=$('iName').value.trim();if(!name||!(ai||GK()))return;
   $('bAi').disabled=true;$('addMsg').textContent='بحسب...';
   try{
-    const r=await ai.json('كم سعر حراري تقريباً في 100 '+(kind==='food'?'جرام':'مللي')+' من: "'+name+'" (أكلة أو مشروب، غالباً بالطريقة المصرية). رد بـ JSON فقط بالشكل {"kcal_per_100": رقم, "protein_g": رقم, "carbs_g": رقم, "fat_g": رقم, "piece_g": وزن الواحدة بالجرام لو الصنف بيتعد (بيضة، رغيف، قطعة، علبة) وإلا null, "piece_name": "اسم الواحدة بالعامية زي بيضة أو قطعة" أو null, "note": "جملة قصيرة بالعامية المصرية"} والأرقام كلها لكل 100');
+    const r=await (ai?ai.json.bind(ai):q=>gemCall([{text:q}]))('كم سعر حراري تقريباً في 100 '+(kind==='food'?'جرام':'مللي')+' من: "'+name+'" (أكلة أو مشروب، غالباً بالطريقة المصرية). رد بـ JSON فقط بالشكل {"kcal_per_100": رقم, "protein_g": رقم, "carbs_g": رقم, "fat_g": رقم, "piece_g": وزن الواحدة بالجرام لو الصنف بيتعد (بيضة، رغيف، قطعة، علبة) وإلا null, "piece_name": "اسم الواحدة بالعامية زي بيضة أو قطعة" أو null, "note": "جملة قصيرة بالعامية المصرية"} والأرقام كلها لكل 100');
     const v=+r?.kcal_per_100;
     if(!(v>=0))throw new Error('رد مش مفهوم');
     const p={...prof()};p.foods=[...(p.foods||[]).filter(f=>f.n!==name),{n:name,k:Math.round(v),p:+r.protein_g||0,c:+r.carbs_g||0,f:+r.fat_g||0,u:kind==='food'?'g':'ml'}];if(+r.piece_g>0)p.pcs={...(p.pcs||{}),[name]:[Math.round(+r.piece_g),String(r.piece_name||'حبة').slice(0,20)]};
     docs.profile=p;save('profile');
     fillList();autoK();
     $('addMsg').textContent=name+': حوالي '+fmt(v)+' سعر في الـ100. '+(r.note?String(r.note):'')+' اتحفظ في أصنافك.';
-  }catch(e){$('addMsg').textContent=e?.code==='rate_limited'?'استنى شوية وجرّب تاني.':'معرفتش أحسبه، اكتب السعرات بإيدك.'}
+  }catch(e){$('addMsg').textContent=!ai&&e?.code&&e.code!=='parse'?gemErr(e):e?.code==='rate_limited'?'استنى شوية وجرّب تاني.':'معرفتش أحسبه، اكتب السعرات بإيدك.'}
   $('bAi').disabled=false;renderMe();
 });
 
@@ -1882,7 +1911,7 @@ function foodIc(name,dr){const n=name||'';
     if(/مي[هة]|مياه/.test(n))return '💧';if(/شاي|قهو|نسكافيه|كابتشينو|لاتيه|إسبريسو|اسبريسو|ينسون|كركديه|نعناع|قرفة|سحلب|حلبة/.test(n))return '☕';
     if(/لبن|حليب|زبادي|رايب|ميلك/.test(n))return '🥛';if(/عصير|سوبيا|تمر هندي|خروب|عرقسوس|قصب|ليمون/.test(n))return '🧃';return '🥤'}
   if(/(^|\s)بيض(\s|ه|ة|$)/.test(n))return '🥚';
-  return CAT_IC[CATOF[n]]||'🍽️'}
+  return CAT_IC[CATOF[n]||CATOF[vBase(n)]]||'🍽️'}
 
 // ---- v10: باركود المنتجات (أبلكيشن الأندرويد) ----
 const BC=()=>{const C=window.Capacitor;if(!C?.isNativePlatform?.()||C.getPlatform?.()!=='android')return null;return C.Plugins?.BarcodeScanner||C.registerPlugin?.('BarcodeScanner')||null};
@@ -1958,7 +1987,7 @@ $('remBox').addEventListener('change',async e=>{const id=e.target.id||'';const N
     if(e.target.checked&&!(await remPerm())){e.target.checked=false;$('remMsg').textContent='إذن الإشعارات مقفول. افتحه من إعدادات الموبايل ← التطبيقات ← سعراتي ← الإشعارات، وارجع فعّل التذكير.';return}
     UI.rem.on[k]=e.target.checked;$('remMsg').textContent=e.target.checked?'اتفعّل تذكير '+e.target.parentElement.textContent.trim()+'.':'اتقفل.'}
   saveUI();schedRem()});
-{const N=LN();if(N){try{N.addListener('localNotificationActionPerformed',ev=>{const g=ev?.notification?.extra?.go;if(g==='me'){go('me');$('wtChart')?.scrollIntoView({block:'center'})}else go('day')})}catch(e){}
+{const N=LN();if(N){try{N.addListener('localNotificationActionPerformed',ev=>{const g=ev?.notification?.extra?.go;if(g==='me'){go('me');$('wtChart')?.scrollIntoView({block:'center'})}else{go('day');if(g==='coach')coOpen()}})}catch(e){}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedRem()})}}
 
 // ---- v10: شاشة أول مرة ----
@@ -2087,7 +2116,227 @@ function renderTips(){const el=$('tips');if(+cur!==+today()){el.innerHTML='';ret
   if(left>=150&&d?.items?.length){const pLow=m.p<pl.P*.7;const R=RECIPES.map((r,idx)=>({r,idx,t:recTot(r)})).filter(o=>o.t.k<=left&&o.t.k>=left*.25).sort((a,b)=>pLow?b.t.p/b.t.k-a.t.p/a.t.k:b.t.k-a.t.k).slice(0,3);
     if(R.length)T.push(['good','🍽️','فاضلك '+fmt(left)+' سعر. وصفات مناسبة'+(pLow?' وفيها بروتين عالي':'')+':<div class="chips">'+R.map(o=>'<button type="button" data-rgo="'+o.idx+'">'+o.r.n+' <small>'+fmt(o.t.k)+'</small></button>').join('')+'</div>'])}
   el.innerHTML=T.map(([c,ic,t])=>'<div class="tip '+c+'"><i aria-hidden="true">'+ic+'</i><div>'+t+'</div></div>').join('')}
-function renderAll(){applyUI();renderRem();schedRem();setTimeout(shAfter,0);renderDay();markNew();renderStrip();renderQuick();renderAgain();renderStreak();renderWeek();renderMonth();renderYear();renderMe();renderWeights();renderWater();renderGoal();renderTpl();renderExd();renderTips();renderTrend();renderWMac();renderEta();if(curTab==='cmp')renderCmp();if(curTab==='rev')renderReview();if(curTab==='rec')renderRecipes();drawWt()}
+function renderAll(){applyUI();renderCoach();renderRem();schedRem();setTimeout(shAfter,0);renderDay();markNew();renderStrip();renderQuick();renderAgain();renderStreak();renderWeek();renderMonth();renderYear();renderMe();renderWeights();renderWater();renderGoal();renderTpl();renderExd();renderTips();renderTrend();renderWMac();renderEta();if(curTab==='cmp')renderCmp();if(curTab==='rev')renderReview();if(curTab==='rec')renderRecipes();drawWt()}
+
+// ---- v12: طريقة الطبخ لكل صنف (الجلد، الشوي، القلي، الدهن) ----
+// كل اختيار بيغيّر البروتين/الكارب/الدهون لكل 100 جرام بالنسبة للصنف زي ما هو في القايمة، والسعرات بتتحسب من الفرق (4 و4 و9)
+const VG={
+ skin:{l:'الجلد',o:[['بالجلد'],['من غير جلد',{p:1.08,f:.45}]]},
+ crust:{l:'الجلد والقشرة',o:[['بالجلد والقشرة'],['من غير الجلد والقشرة',{p:1.12,c:.25,f:.45}]]},
+ grill:{l:'الشوي',o:[['فحم',{f:.92}],['غاز أو فرن'],['طاسة أو جريل بزيت',{af:3}]],d:1},
+ fry:{l:'القلي',o:[['قلي في زيت'],['إير فراير',{f:.35}],['فرن',{f:.45}]]},
+ lean:{l:'الدهن',o:[['عادي'],['منزوع الدهن',{p:1.08,f:.55}],['بدهنه',{f:1.35}]]},
+ fat:{l:'الزيت أو السمنة',o:[['دهن قليل',{f:.55},1],['عادي'],['دهن زيادة',{af:5}]],d:1},
+};
+// أول قاعدة تطابق الاسم (بعد توحيد الكتابة) هي اللي بتتطبق. التالت: الاختيار الافتراضي لو مختلف
+const VB='(?:^| )',VE='(?:$| )';
+const VR=[
+ [/جلد|كبد|قوانص|رقاب|ارجل|بيض|غضاريف|كاري|مدخن|لانشون|ناجتس|استربس|مجمد|كوردون|قليل|لايت|سوداني|نيي|معلب|بيتزا|ساندويتش|برجر فراخ|كريب|سمك|في الفرن|حمص|مكرونه .*(فراخ|بولونيز|بشاميل)/,[]],
+ [/بروست|كرسبي|فراخ مقليه|اجنحه فراخ مقليه/,['crust','fry']],
+ [/بانيه/,['fry']],
+ [/^(صدور|صدر) .*مشوي/,['skin','grill'],{skin:1}],
+ [/^(صدور|صدر) /,['skin'],{skin:1}],
+ [RegExp(VB+'(فراخ|دبوس|ورك|اجنحه|بط|وز|حمام|سمان)'+VE+'.*(مشوي|روستو)'),['skin','grill']],
+ [RegExp('^(بط|وز|حمام|سمان)'+VE),['skin']],
+ [/^فراخ (مسلوقه|روستو)|صينيه فراخ|مندي فراخ|كبسه فراخ|^ورك رومي/,['skin']],
+ [/شيش|تكا$|طاووق|سلمون مشوي|^(بلطي|بوري|دنيس|قاروص|سردين|جمبري|كاليماري) مشوي/,['grill']],
+ [/كفته داود|كفته داوود/,['lean']],
+ [RegExp(VB+'(كباب|كفته|ستيك|ريش|برجر لحمه)'+VE+'|^(لحمه بقري|ضاني) مشوي'),['lean','grill']],
+ [RegExp('^(لحمه|ضاني|لحم|موزه|كوارع|عكاوي)'+VE+'|مفرومه|شاورما لحمه'),['lean']],
+ [/مقلي|طعميه|محمره|فرايز|ودجز|سمبوسه/,['fry']],
+ [/مسلوق|رز بلبن|فوليه|حراتي|^(بسله|فاصوليا) خضرا$/,[]],
+ [/^(فول|عدس|بيصاره|رز|مكرونه|محشي|ملوخيه|بامي|كوسه بالصلصه|بطاطس بالصلصه|بطاطس باللحمه|فاصوليا|لوبيا|سبانخ مطبوخه|قلقاس مطبوخ|خضار سوتيه|بسله|طاجن|مسقعه|كشري|فته|شعريه|برغل|فريك|مقلوبه|برياني|شكشوكه|اومليت)/,['fat']],
+];
+function vGroups(n){if(!n||kind!=='food')return[];const v=nrm(n),r=VR.find(r=>r[0].test(v));return r?r[1].map(id=>({id,...VG[id],d:r[2]?.[id]??VG[id].d??0})):[]}
+let vSel={n:'',s:{}};
+// الصنف بعد طريقة الطبخ: [الاسم (الاختيارات), سعرات, بروتين, كارب, دهون] لكل 100
+function vCalc(f,s){const G=vGroups(f[0]);if(!G.length)return f;const lb=[];let [n,k,p,c,fa]=f,P=p,C=c,F=fa;const has=p!=null;
+  for(const gp of G){const i=s[gp.id]??gp.d;if(i===gp.d||!gp.o[i])continue;const o=gp.o[i][1]||{},od=gp.o[gp.d][1]||{};lb.push(gp.o[i][0]);
+    if(has){P*= (o.p??1)/(od.p??1);C*=(o.c??1)/(od.c??1);F=F*(o.f??1)/(od.f??1)+(o.af||0)-(od.af||0)}
+    else k*=1+.3*(((o.f??1)/(od.f??1))-1)+((o.af||0)-(od.af||0))*9/Math.max(k,1)}
+  if(!lb.length)return f;
+  if(has){F=Math.max(0,F);k=Math.max(0,k+4*(P-p)+4*(C-c)+9*(F-fa))}
+  return [n+' ('+lb.join('، ')+')',Math.round(k),has?+P.toFixed(1):null,has?+C.toFixed(1):null,has?+F.toFixed(1):null]}
+function vApply(f){return f&&vSel.n===f[0]?vCalc(f,vSel.s):f}
+// الاسم الأصلي لصنف متسجل بطريقة طبخ: "فراخ مشوية (فحم)" ← "فراخ مشوية"
+function vBase(n){const m=/^(.*) \(([^()]*)\)$/.exec(n||'');return m&&CATOF[m[1]]?m[1]:n}
+function renderVar(){const nm=$('iName').value.trim(),f=nm?lookup(nm)||resolve(nm):null,G=f?vGroups(f[0]):[];
+  if(!f||vSel.n!==f[0])vSel={n:f?f[0]:'',s:{}};
+  $('iVarW').hidden=!G.length;if(!G.length){if(vHtml){vHtml='';$('iVar').innerHTML=''}return}
+  const h=G.map(gp=>{const cur=vSel.s[gp.id]??gp.d;
+    return '<div class="vg"><span class="vl">'+gp.l+'</span><div class="chips" role="group" aria-label="'+gp.l+'">'+gp.o.map((o,i)=>{if(o[2]&&(f[4]??9)<2)return '';
+      const k=vCalc(f,{...vSel.s,[gp.id]:i})[1],dk=k-vCalc(f,{...vSel.s,[gp.id]:cur})[1];
+      return '<button type="button" data-vg="'+gp.id+'" data-vi="'+i+'" aria-pressed="'+(i===cur)+'">'+esc(o[0])+(i!==cur&&Math.abs(dk)>=3?' <small>'+(dk>0?'+':'−')+fmt(Math.abs(dk))+'</small>':'')+'</button>'}).join('')+'</div></div>'}).join('');
+  // متترسمش تاني لو مفيش تغيير: الرسم وقت الدوس بيضيّع الدوسة
+  if(h!==vHtml){vHtml=h;$('iVar').innerHTML=h}
+}
+let vHtml='';
+$('iVar').addEventListener('click',e=>{const b=e.target.closest('[data-vg]');if(!b)return;vSel.s={...vSel.s,[b.dataset.vg]:+b.dataset.vi};autoK()});
+
+// ---- v12: تصوير الأكل بالذكاء الاصطناعي (Gemini بمفتاح المستخدم نفسه) ----
+const GK=()=>UI.gk||'';
+const GEM_M=['gemini-flash-latest','gemini-2.5-flash'];
+async function gemCall(parts,schema){const key=GK();if(!key)throw{code:'nokey'};
+  const body=JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',temperature:.2,...(schema?{responseSchema:schema}:{})}});
+  let last={code:'model'};
+  for(const m of GEM_M){let r;
+    try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body,...(AbortSignal.timeout?{signal:AbortSignal.timeout(60000)}:{})})}catch(e){throw{code:'net'}}
+    if(r.status===404){last={code:'model'};continue}
+    const j=await r.json().catch(()=>null),em=j?.error?.message||'',st=j?.error?.status||'';
+    if(!r.ok)throw{code:r.status===429||st==='RESOURCE_EXHAUSTED'?'quota':r.status===403||/API.?key/i.test(em)?'key':'err'};
+    const tx=(j?.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim().replace(/^```(?:json)?\s*|\s*```$/g,'');
+    try{return JSON.parse(tx)}catch(e){throw{code:'parse'}}}
+  throw last}
+const gemErr=e=>({nokey:'حط مفتاح Gemini الأول من «أنا ← تصوير الأكل».',net:'التصوير محتاج نت. اتأكد إنك متوصل وجرّب تاني.',quota:'خلصت المحاولات المجانية للمفتاح ده دلوقتي. استنى شوية أو جرّب بكرة، أو سجّل بإيدك.',key:'المفتاح مش شغال. اتأكد إنك نسخته كله صح من «أنا ← تصوير الأكل».',model:'خدمة جوجل مش متاحة دلوقتي، جرّب بعدين.',parse:'مقدرتش أفهم الرد. جرّب صورة أوضح.'}[e?.code]||'حصلت مشكلة، جرّب تاني.');
+const PH_SCHEMA={type:'OBJECT',properties:{items:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},kind:{type:'STRING',enum:['food','drink']},grams:{type:'NUMBER'},kcal:{type:'NUMBER'},protein_g:{type:'NUMBER'},carbs_g:{type:'NUMBER'},fat_g:{type:'NUMBER'}},required:['name','kind','grams','kcal','protein_g','carbs_g','fat_g']}},note:{type:'STRING'}},required:['items']};
+function phPrompt(){return 'إنت مساعد تغذية للأكل المصري. حدد كل صنف أكل أو شرب باين في الصورة. لكل صنف: name اسم الصنف بالعامية المصرية، ولو الصنف موجود في القايمة اللي تحت استخدم نفس الاسم بالظبط حرف بحرف. kind: "food" أو "drink". grams: الكمية اللي في الصورة بالجرام (وللشرب بالمللي) قدّرها من حجم الطبق والملاعق والعيش. kcal وprotein_g وcarbs_g وfat_g للكمية دي كلها. لو الأكل مشوي أو مقلي أو بجلد أو من غيره وضّح ده في الاسم لو مش في القايمة. note: جملة قصيرة بالعامية المصرية عن الطبق، أو اطلب صورة أوضح لو مش واضحة. متخترعش أصناف مش في الصورة.\nالقايمة: '+[...FOOD,...DRINK].map(x=>x[0]).join('، ')}
+async function phPrep(file){const url=URL.createObjectURL(file);
+  try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+    const s=Math.min(1,1024/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)}finally{URL.revokeObjectURL(url)}}
+let phL=[];// [{on,name,kind,g,per:[k,p,c,f],src}]
+function phMatch(it){const dr=it.kind==='drink',L=dr?DRINK:FOOD,q=nrm(it.name||'');
+  const mine=(prof().foods||[]).filter(f=>f.u===(dr?'ml':'g')&&f.p!=null).map(f=>[f.n,f.k,f.p,f.c,f.f]);
+  return [...mine,...L].find(x=>nrm(x[0])===q)||null}
+function phRender(){const u=k=>k==='drink'?'مللي':'جم';
+  $('phR').innerHTML=phL.length?'<ul class="list phl">'+phL.map((x,i)=>'<li><label class="n"><input type="checkbox" data-pi="'+i+'"'+(x.on?' checked':'')+'><span class="fi" aria-hidden="true">'+foodIc(x.name,x.kind==='drink')+'</span><span class="pt">'+esc(x.name)+'<small>'+(x.src?'من القايمة':'تقدير الذكاء الاصطناعي')+' · ب '+g(x.per[1]*x.g/100)+' · ك '+g(x.per[2]*x.g/100)+' · د '+g(x.per[3]*x.g/100)+' جم</small></span></label><span class="pg"><input type="number" inputmode="decimal" min="0" step="any" data-pg="'+i+'" value="'+Math.round(x.g)+'" aria-label="كمية '+esc(x.name)+'"><small>'+u(x.kind)+'</small></span><span class="k in">'+fmt(x.per[0]*x.g/100)+'</span></li>').join('')+'</ul><div class="acts"><button type="button" class="pri" id="phAdd">ضيف المختار ('+phL.filter(x=>x.on).length+')</button><button type="button" class="ghost" id="phNo">إلغاء</button></div><p class="hint">راجع الكميات وغيّرها لو محتاج: الصورة بتدّي تقدير مش وزن مظبوط.</p>':''}
+$('phR').addEventListener('change',e=>{const t=e.target;if(t.dataset.pi!=null)phL[t.dataset.pi].on=t.checked;else if(t.dataset.pg!=null)phL[t.dataset.pg].g=Math.max(0,+t.value||0);phRender()});
+$('phR').addEventListener('click',e=>{if(e.target.id==='phNo'){phL=[];phRender();$('phMsg').textContent='';return}
+  if(e.target.id!=='phAdd')return;const L=phL.filter(x=>x.on&&x.g>0);if(!L.length)return;
+  addItems(L.map(x=>{const a=Math.round(x.g);return{kind:x.kind,name:x.name,amt:a,unit:x.kind==='drink'?'ml':'g',kcal:Math.round(x.per[0]*a/100),p:+(x.per[1]*a/100).toFixed(1),c:+(x.per[2]*a/100).toFixed(1),f:+(x.per[3]*a/100).toFixed(1)}}),'اتضاف '+(L.length>1?L.length+' أصناف':L[0].name));
+  phL=[];phRender();$('phMsg').textContent=''});
+async function phGo(file){if(!file)return;
+  if(!GK()){$('phMsg').innerHTML='عشان التصوير يشتغل محتاج مفتاح Gemini مجاني من حسابك على جوجل (مرة واحدة). <button type="button" class="ghost sm" id="phSet">ظبّطه دلوقتي</button>';return}
+  $('phMsg').innerHTML='<span class="spin" aria-hidden="true"></span> بشوف الصورة...';phL=[];phRender();$('phCam').disabled=$('phGal').disabled=true;
+  try{const du=await phPrep(file);
+    const r=await gemCall([{text:phPrompt()},{inlineData:{mimeType:'image/jpeg',data:du.split(',')[1]}}],PH_SCHEMA);
+    phL=(r?.items||[]).filter(x=>x&&x.name&&+x.grams>0).slice(0,12).map(x=>{const f=phMatch(x),gm=+x.grams,dr=x.kind==='drink';
+      const per=f&&f[2]!=null?[f[1],f[2],f[3],f[4]]:[x.kcal/gm*100,(+x.protein_g||0)/gm*100,(+x.carbs_g||0)/gm*100,(+x.fat_g||0)/gm*100];
+      return{on:true,name:f?f[0]:String(x.name).trim().slice(0,60),kind:dr?'drink':'food',g:gm,per:per.map(v=>Math.max(0,+v||0)),src:!!f}});
+    $('phMsg').textContent=phL.length?(r.note?String(r.note).slice(0,200):'لقيت '+phL.length+(phL.length>2&&phL.length<11?' أصناف':' صنف')+'.'):(r?.note?String(r.note).slice(0,200):'ملقتش أكل في الصورة. جرّب صورة أقرب وفي نور كويس.');
+  }catch(e){$('phMsg').textContent=gemErr(e)}
+  $('phCam').disabled=$('phGal').disabled=false;phRender()}
+$('phCam').addEventListener('click',()=>$('phF1').click());
+$('phGal').addEventListener('click',()=>$('phF2').click());
+['phF1','phF2'].forEach(id=>$(id).addEventListener('change',e=>{const f=e.target.files?.[0];e.target.value='';phGo(f)}));
+$('phMsg').addEventListener('click',e=>{if(e.target.id==='phSet'){go('me');setTimeout(()=>{$('aiBox').scrollIntoView({block:'start'});$('gk').focus()},300)}});
+function renderGk(){const has=!!GK();$('gkDel').hidden=!has;$('gk').placeholder=has?'المفتاح محفوظ ••••'+GK().slice(-4):'AIza...';$('aiSt').textContent=has?'✅ شغال':'مش متظبط'}
+$('gkSave').addEventListener('click',async()=>{const v=$('gk').value.trim();if(!v){$('gkMsg').textContent=GK()?'المفتاح محفوظ. لو عايز تغيّره الصق الجديد.':'الصق المفتاح الأول.';return}
+  const old=UI.gk;UI.gk=v;$('gkSave').disabled=true;$('gkMsg').textContent='بجرّب المفتاح...';
+  try{await gemCall([{text:'رد بـ JSON بالشكل {"ok":true} بس.'}]);saveUI();$('gk').value='';$('gkMsg').textContent='تمام، المفتاح شغال. من «أضف» دوس «صوّر أكلك».'}
+  catch(e){if(e?.code==='net'||e?.code==='quota'){saveUI();$('gkMsg').textContent='اتحفظ، بس مقدرتش أجرّبه دلوقتي: '+gemErr(e)}else{UI.gk=old;if(old)saveUI();else delete UI.gk;$('gkMsg').textContent=gemErr(e)}}
+  $('gkSave').disabled=false;renderGk();autoK()});
+$('gkDel').addEventListener('click',()=>{delete UI.gk;saveUI();$('gkMsg').textContent='اتمسح المفتاح من الموبايل.';renderGk();autoK()});
+renderGk();
+
+// ---- v12: المدرب (من غير نت): بتقوله ميعاد تمرينك وهو يظبطلك أكلك ومياتك قبله وبعده ----
+// [كلمات, اسم النشاط في القايمة, مدة افتراضية بالدقايق, الشدة h/m/l]
+const CO_SP=[[/كوره|ماتش|فوتبول|خماسي|فوتسال/,'كورة',90,'h'],[/جيم|حديد|اوزان|اثقال|كمال اجسام/,'جيم / حديد',60,'m'],[/جري|ركض|(?:^| )رن(?:$| )/,'جري',40,'h'],[/سباحه|عوم/,'سباحة',45,'h'],[/عجله|دراجه|سبينن/,'عجلة',60,'m'],[/نط حبل|نط/,'نط حبل',20,'h'],[/مشي|تمشيه|واك/,'مشي سريع',45,'l']];
+const coFV=(n,d)=>FOOD.find(x=>x[0]===n)||d;
+const hm=d=>{let h=d.getHours(),m=d.getMinutes();const ap=h<12?'ص':'م';h=h%12||12;return h+(m?':'+String(m).padStart(2,'0'):'')+' '+ap};
+const r5=v=>Math.max(5,Math.round(v/5)*5),r10=v=>Math.max(10,Math.round(v/10)*10);
+let coP={},coMsgs=[];
+function coParse(t,P){P={...P,now:0,_min:0,_t:0,_d:0,_sp:0};const s=' '+nrm(t).replace(/[؟?!،,.]/g,' ').replace(/\s+/g,' ')+' ';
+  const sp=CO_SP.find(r=>r[0].test(s));if(sp){P.sp=sp[1];P.lvl=sp[3];P.def=sp[2];P._sp=1}
+  else{const a=ACT.find(a=>a[1]&&nrm(a[0]).split(/[ /]/).some(w=>w.length>2&&s.includes(' '+w+' ')));if(a){P.sp=a[0];P.lvl=a[1]>=8?'h':a[1]>=5?'m':'l';P.def=45;P._sp=1}}
+  if(/بعد بكر/.test(s))P.dd=2;else if(/ بكر/.test(s))P.dd=1;else if(/النهارده|انهارده|النهاردا/.test(s))P.dd=0;if(/بكر|النهارده|انهارده|النهاردا/.test(s))P._d=1;
+  let x=s.replace(/الساعه/g,' @ ');
+  // المدة: "ساعة ونص"، "ساعتين"، "45 دقيقة"، "نص ساعة"
+  const DU=[[/ ساعتين ونص /,150],[/ ساعتين /,120],[/ ساعه ونص /,90],[/ ساعه وربع /,75],[/ ساعه الا ربع /,45],[/ نص ساعه /,30],[/ ربع ساعه /,15],[/ ساعه /,60]];
+  let m;
+  if(/ (دلوقتي|حالا|دلوقت) /.test(s)){const n=new Date();P.h=n.getHours();P.m=n.getMinutes();P.amb=0;P.dd=0;P.now=1;P._t=1}
+  else if((m=x.match(/ كمان (\d+) ?(دقيقه|دقايق|ساعه)? /))){const n=new Date(Date.now()+(+m[1])*(m[2]==='ساعه'?60:1)*6e4);P.h=n.getHours();P.m=n.getMinutes();P.amb=0;P.dd=0;P.now=1;P._t=1;x=x.replace(m[0],' ')}
+  if((m=x.match(/ (\d+(?:\.\d+)?) ?(?:دقيقه|دقايق|دقيقتين|د) /))){P.min=+m[1];P._min=1;x=x.replace(m[0],' ')}
+  else if((m=x.match(/ (\d+(?:\.\d+)?) ?(?:ساعه|ساعات) /))){P.min=+m[1]*60;P._min=1;x=x.replace(m[0],' ')}
+  else for(const [re,v] of DU)if(re.test(x)){P.min=v;P._min=1;x=x.replace(re,' ');break}
+  if(!P.now&&(m=x.match(/(?:@ ?)?(\d{1,2})(?:[:.](\d{2}))?(?: ?(ونص|وربع|الا ربع|و نص|و ربع))?(?= )/))){
+    let h=+m[1],mi=+(m[2]||0);if(m[3])mi=/نص/.test(m[3])?30:/الا/.test(m[3])?-15:15;
+    if(mi<0){h-=1;mi=45}
+    const am=/ (الصبح|صباحا|بدري|ص) /.test(s),pm=/ (بالليل|بليل|باليل|مساء|المغرب|العشا|العصر|بعد الضهر|م) /.test(s),noon=/ (الضهر|الظهر) /.test(s);
+    if(h<=24){P.amb=0;if(h>=13||h===0){}else if(am){if(h===12)h=0}else if(pm){if(h<12)h+=12}else if(noon){if(h<=5)h+=12}else if(h===12){}else if(h<=6)h+=12;else P.amb=1;
+      P.h=h%24;P.m=mi;P._t=1}}
+  if(/ (بعد الضهر|العصر) /.test(s)&&!P._t){P.h=16;P.m=0;P.amb=0;P._t=1}
+  return P}
+function coAt(P){const d=addD(today(),P.dd||0);return new Date(d.getFullYear(),d.getMonth(),d.getDate(),P.h,P.m||0)}
+// الخطة: خطوات بمواعيد قبل وأثناء وبعد التمرين
+function coPlan(P){const p=prof(),kg=p.w||70,a=ACT.find(x=>x[0]===P.sp)||[P.sp,6],min=P.min||P.def||60,at=coAt(P),end=new Date(+at+min*6e4),H=P.lvl==='h',Lo=P.lvl==='l';
+  const burn=Math.round(exK(a,min)),S=[],add=(t,ic,ti,d)=>S.push({at:new Date(t),ic,t:ti,d});
+  const R=coFV('رز أبيض مطبوخ',['',130,2.7,28,.3]),CH=coFV('صدور فراخ مشوية',['',165,31,0,3.6]),BR=coFV('عيش بلدي',['',250,9,51,1.5]),TU=coFV('تونة بالزيت',['',198,29,0,8]),YG=coFV('زبادي يوناني خالي الدسم',['',59,10.3,3.6,.4]),BN=coFV('موز',['',89,1.1,23,.3]);
+  const kc=(f,gm)=>f[1]*gm/100;
+  // وجبة قبل التمرين بـ 3 ساعات: كارب حوالي 1 جم/كيلو (0.7 للخفيف) وبروتين 0.3 جم/كيلو، ودهون قليلة
+  const preC=kg*(H?1:Lo?.5:.7),preP=kg*.3,rg=r10(preC*.8/R[3]*100),cg=r10(preP/CH[2]*100),pre1=kc(R,rg)+kc(CH,cg)+20;
+  const loaves=Math.max(.5,Math.round(preC/(BR[3]*.9)*2)/2);
+  if(at.getHours()>=10&&min>=30)add(+at-180*6e4,'🍽️','وجبة قبل التمرين بـ 3 ساعات','طبق رز '+fmt(rg)+' جم + '+fmt(cg)+' جم صدور فراخ مشوية + سلطة (حوالي '+fmt(pre1)+' سعر). أو '+(loaves===.5?'نص':g(loaves))+' رغيف عيش بلدي + علبة تونة مصفّاة. قلّل الدهون والمقلي والفول قبلها عشان متتقلش.');
+  add(+at-120*6e4,'💧','اشرب مية','2 كوباية (حوالي نص لتر) على مهلك.');
+  if(min>=40&&!Lo)add(+at-50*6e4,'🍌','سناك خفيف قبلها بساعة',(at.getHours()<10?'لو مفطرتش: ':'')+'موزة أو 3 تمرات أو توستة بعسل (حوالي '+(H?30:20)+' جرام كارب). حاجة خفيفة على المعدة.');
+  add(+at-10*6e4,'💧','قبل ما تبدأ','كوباية مية صغيرة (200 مللي).');
+  add(+at,(P.sp==='كورة'?'⚽':P.sp==='سباحة'?'🏊':P.sp==='جري'?'🏃':P.sp==='عجلة'?'🚴':'💪'),P.sp+' · '+fmt(min)+' دقيقة','اشرب بُق مية (150–250 مللي) كل 15–20 دقيقة حتى لو مش عطشان.'+(H&&min>=75?' في البريك: 2–3 تمرات أو نص كوباية عصير عشان طاقتك متقعش.':'')+' هتحرق حوالي '+fmt(burn)+' سعر.');
+  const rp=r5(Math.min(40,Math.max(20,kg*.3))),rc=kg*(H&&min>=60?.8:.5),late=end.getHours()>=21||end.getHours()<4;
+  const rcg=r10(rp/CH[2]*100),rrg=r10(rc*.7/R[3]*100),rec1=kc(CH,rcg)+kc(R,rrg);
+  add(+end+30*6e4,'🍗','وجبة الريكفري (خلال ساعة من التمرين)',(late?'عشا خفيف: ':'')+fmt(rcg)+' جم صدور فراخ مشوية + '+fmt(rrg)+' جم رز (حوالي '+fmt(rec1)+' سعر، '+fmt(rp)+' جم بروتين). أو علبة تونة + رغيف عيش، أو علبتين زبادي يوناني + موزة ('+fmt(kc(YG,340)+kc(BN,120))+' سعر).');
+  const lit=Math.round((H?.75:Lo?.3:.5)*min/60*1.5*10)/10;
+  add(+end+15*6e4,'💧','عوّض المية',(lit>=.5?'اشرب حوالي '+g(lit)+' لتر على مدار ساعتين':'اشرب 2 كوباية مية')+'. لو بولك فاتح يبقى انت تمام.');
+  if(late)add(+end+90*6e4,'😴','نام بدري','النوم جزء من الريكفري: 7–8 ساعات بيرجّعوا عضلاتك ويقللوا جوعك بكرة.');
+  S.sort((a,b)=>a.at-b.at);
+  return{P:{...P,min},at,end,burn,S}}
+function coStepsHtml(L,now){return '<ol class="ctl">'+L.S.map(x=>'<li class="'+(x.at<now-6e4*20?'done':'')+'"><span class="ct">'+hm(x.at)+'</span><span class="ci" aria-hidden="true">'+x.ic+'</span><div><b>'+esc(x.t)+'</b><small>'+esc(x.d)+'</small></div></li>').join('')+'</ol>'}
+function coSay(h,who){coMsgs.push({h,who});const el=$('chL');el.insertAdjacentHTML('beforeend','<div class="b '+(who==='me'?'me':'bot')+'">'+h+'</div>');requestAnimationFrame(()=>{const w=$('coachW');w.scrollTop=w.scrollHeight})}
+function coChips(L){$('chQ').innerHTML=L.map(([t,v])=>'<button type="button" data-cq="'+esc(v||t)+'">'+esc(t)+'</button>').join('')}
+const CO_START=[['⚽ كورة النهارده بالليل','عندي كورة النهارده الساعة 8 بالليل ساعة ونص'],['💪 جيم','عندي جيم النهارده'],['🏃 جري','عندي جري'],['فاضلي كام النهارده؟'],['آكل إيه دلوقتي؟'],['شربت مية كفاية؟']];
+function coLeft(){const d=day(key(today())),pl=plan(d),i=dayIn(d);let pr=0;for(const it of d?.items||[]){const q=mac(it);if(q)pr+=q.p}return{T:pl.T,left:Math.round(pl.T-i),pl,pr}}
+function coReply(t){const s=' '+nrm(t).replace(/[؟?!،,.]/g,' ')+' ';
+  if(/ (شكرا|تسلم|ميرسي|حبيبي|تمام) /.test(s)&&!coP.ask)return coSay('العفو يا كابتن 💪 أنا هنا لو احتجت حاجة.');
+  if(/فاضل|باقي|كام سعر/.test(s)&&!/تمرين|كوره|جيم|جري/.test(s)){const L=coLeft();return coSay(L.left>=0?'فاضلك النهارده <b>'+fmt(L.left)+' سعر</b> من '+fmt(L.T)+'، وبروتين حوالي <b>'+fmt(Math.max(0,L.pl.P-L.pr))+' جم</b>.':'انت عديت هدف النهارده بـ <b>'+fmt(-L.left)+' سعر</b>. مفيش مشكلة، يوم واحد مش هيبوّظ حاجة. خليك على مية وخضار لحد بكرة، أو اتمشى نص ساعة.')}
+  if(/اكل ايه|اكل حاجه|اتعشي|اتغدي|افطر ايه|جعان|جوعان|سناك/.test(s)&&!/تمرين|كوره|جيم/.test(s)){const L=coLeft(),pl=Math.max(0,L.pl.P-L.pr);
+    if(L.left<150)return coSay('فاضلك '+fmt(Math.max(0,L.left))+' سعر بس. لو جعان: طبق سلطة كبير، أو خيار، أو علبة زبادي لايت. واشرب كوباية مية الأول، ساعات العطش بيبان جوع.');
+    const o=pl>=25?['200 جم صدور فراخ مشوية + سلطة ('+fmt(330+20)+' سعر، 62 جم بروتين)','علبة تونة مصفّاة + نص رغيف ('+fmt(280+113)+' سعر)','250 جم جبنة قريش + خيار وطماطم ('+fmt(245+30)+' سعر)','علبتين زبادي يوناني ('+fmt(200)+' سعر، 35 جم بروتين)']:['طبق فول بالزيت + نص رغيف','2 بيضة مسلوقة + توستة','زبادي + فاكهة','طبق رز صغير + خضار'];
+    return coSay('فاضلك <b>'+fmt(L.left)+' سعر</b>'+(pl>=25?' ومحتاج بروتين لسه ('+fmt(pl)+' جم)':'')+'. اقتراحات:<ul>'+o.map(x=>'<li>'+x+'</li>').join('')+'</ul>')}
+  if(/ مي(ه|اه) |شربت/.test(s)&&!/تمرين|كوره/.test(s)){const d=day(key(today())),c=d?.water?Math.round(d.water/250):0,gl=waterGoal();return coSay(c>=gl?'شربت '+c+' كوبايات من '+gl+'. برافو عليك 💧':'شربت '+c+' كوباية من '+gl+'. فاضلك '+(gl-c)+'، كوباية كل ساعة تخلّصهم.')}
+  const fromLast=!coP.sp&&!coP.ask&&coLast;
+  coP=coParse(t,fromLast?{sp:coLast.P.sp,lvl:coLast.P.lvl,def:coLast.P.def,min:coLast.P.min,h:coLast.P.h,m:coLast.P.m,dd:coLast.P.dd}:coP);
+  if(fromLast){if(coP._sp){if(!coP._min)delete coP.min;if(!coP._t)delete coP.h;if(!coP._d)delete coP.dd}else if(!coP._min&&!coP._t&&!coP._d){coP={};coChips(CO_START);return coSay('مفهمتش قوي 😅 قولّي عندك تمرين إيه وإمتى، أو اسألني «فاضلي كام؟» أو «آكل إيه؟».')}}
+  if(!coP.sp){coP.ask='sp';coChips([['كورة'],['جيم'],['جري'],['سباحة'],['عجلة'],['مشي']]);return coSay(/ (اهلا|هاي|سلام|ازيك|صباح|مساء) /.test(s)?'أهلاً يا كابتن 👋 قولّي عندك تمرين إيه وإمتى، وأنا أظبطلك أكلك ومياتك قبله وبعده.':'تمرين إيه؟ اختار أو اكتبلي.')}
+  if(coP.h==null){coP.ask='t';coChips([['5 العصر'],['7 بالليل'],['9 بالليل'],['7 الصبح'],['دلوقتي']]);return coSay(P_NAME(coP)+' الساعة كام؟')}
+  if(coP.amb){coP.ask='amb';const h=coP.h;coChips([[h+' الصبح'],[h+' بالليل']]);return coSay('الساعة '+h+' الصبح ولا بالليل؟')}
+  const guess=coP.min==null;if(guess)coP.min=coP.def||60;
+  coP.ask='';coP.guess=guess;if(coP.dd==null&&+coAt(coP)+(coP.min||coP.def||60)*6e4<Date.now())coP.dd=1;coShow(coPlan(coP))}
+const P_NAME=P=>({'كورة':'الماتش','جيم / حديد':'الجيم'}[P.sp]||P.sp);
+let coLast=null;
+function coShow(L){coLast=L;const now=new Date(),d=day(key(addD(today(),L.P.dd||0))),pl=plan(d);
+  if(L.end<now){coP={};coChips(CO_START);return coSay('الميعاد ده عدّى خلاص. قولّي على التمرين الجاي، أو لو خلّصته دلوقتي سجّله من «النشاط والحرق».')}
+  coSay('تمام يا كابتن 💪 <b>'+P_NAME(L.P)+' '+(L.P.dd===1?'بكرة ':L.P.dd===2?'بعد بكرة ':'')+'الساعة '+hm(L.at)+'</b> لمدة '+fmt(L.P.min)+' دقيقة'+(L.P.guess?' (المدة المعتادة، لو غير كده اكتبلي مثلاً «ساعتين»)':'')+'. ده جدولك:'+coStepsHtml(L,now)
+    +'<p class="hint" style="margin:8px 0 0">التمرين هيحرق حوالي <b>'+fmt(L.burn)+'</b> سعر. لو سجّلته، هدفك '+(L.P.dd?'اليوم ده':'النهارده')+' يبقى حوالي <b>'+fmt(pl.T+L.burn)+'</b> بدل '+fmt(pl.T)+'. الوجبات دي جزء من أكلك المحسوب مش زيادة عليه.</p>');
+  UI.coach={k:key(coAt(L.P)),sp:L.P.sp,lvl:L.P.lvl,min:L.P.min,h:L.P.h,m:L.P.m||0,dd:0};saveUI();renderCoach();
+  coChips([['✅ سجّل التمرين في يومي','@log'],...(LN()?[['🔔 فكّرني في المواعيد','@rem']]:[]),['🔁 تمرين تاني','@new']]);coP={}}
+function coAct(v){
+  if(v==='@new'){coP={};coChips(CO_START);return coSay('قولّي عندك إيه وإمتى.')}
+  if(v==='@log'){const c=UI.coach;if(!c)return;const k=c.k,d=ensure(k),a=ACT.find(x=>x[0]===c.sp)||[c.sp,6];
+    if((d.ex||[]).some(x=>x.coach)){return coSay('التمرين ده متسجل قبل كده في يومك.')}
+    const it={id:uidGen()+'c',name:a[0],min:c.min,kcal:Math.round(exK(a,c.min)),coach:1};d.ex=[...(d.ex||[]),it];save('d'+k);renderAll();
+    return coSay('اتسجل '+a[0]+' '+fmt(c.min)+' دقيقة ('+fmt(it.kcal)+' سعر) في يوم '+dl(parse(k))+'. لو اتلغى امسحه من «النشاط والحرق».')}
+  if(v==='@rem'){coNotify().then(n=>coSay(n>0?'هبعتلك '+n+' تذكيرات في مواعيدها 🔔':n===0?'المواعيد كلها عدّت.':'إذن الإشعارات مقفول. افتحه من إعدادات الموبايل ← التطبيقات ← سعراتي.'));return}}
+async function coNotify(){const N=LN(),c=UI.coach;if(!N||!c)return -1;if(!(await remPerm()))return -1;
+  try{const p=await N.getPending();const old=(p?.notifications||[]).filter(n=>+n.id>=1100&&+n.id<1120).map(n=>({id:+n.id}));if(old.length)await N.cancel({notifications:old})}catch(e){}
+  const L=coPlan({sp:c.sp,lvl:c.lvl,min:c.min,h:c.h,m:c.m,dd:Math.round((parse(c.k)-today())/864e5)}),now=new Date(),S=L.S.filter(x=>x.at>now).slice(0,20);
+  if(S.length)await N.schedule({notifications:S.map((x,i)=>({id:1100+i,title:x.ic+' '+x.t,body:x.d.slice(0,180),schedule:{at:x.at,allowWhileIdle:true},extra:{go:'coach'}}))});
+  UI.coach.rem=1;saveUI();return S.length}
+function renderCoach(){const c=UI.coach,k=key(cur),on=c&&c.k===k&&cur>=today();
+  if(!on){$('coachTl').hidden=true;$('coachSub').textContent='عندك تمرين أو ماتش؟ قولّي ميعاده وأنا أظبطلك أكلك ومياتك قبله وبعده.';$('coachGo').textContent='كلّم المدرب';return}
+  const L=coPlan({sp:c.sp,lvl:c.lvl,min:c.min,h:c.h,m:c.m,dd:Math.round((parse(c.k)-today())/864e5)}),now=new Date(),nx=L.S.find(x=>x.at>now-6e4*20);
+  $('coachSub').textContent=P_NAME(L.P)+' '+(L.P.dd===1?'بكرة ':'')+'الساعة '+hm(L.at)+(nx?'':' · خلّصت، برافو عليك 💪');
+  const nx2=L.S.filter(x=>x.at>now-6e4*20).slice(0,2);
+  $('coachTl').innerHTML=nx2.length?coStepsHtml({S:nx2},now).replace(/^<ol class="ctl">|<\/ol>$/g,''):'';$('coachTl').hidden=!nx2.length;$('coachGo').textContent='شوف الجدول كله'}
+function coOpen(){$('coachW').hidden=false;document.body.classList.add('shOpen');history.pushState({co:1},'');
+  const c=UI.coach,dd=c?Math.round((parse(c.k)-today())/864e5):-1;
+  if(!coMsgs.length&&c&&dd>=0){coSay('أهلاً يا كابتن 👋');coShow(coPlan({sp:c.sp,lvl:c.lvl,min:c.min,h:c.h,m:c.m,dd}))}
+  else if(!coMsgs.length){coSay('أهلاً يا كابتن 👋 أنا المدرب. قولّي عندك تمرين إيه وإمتى (مثلاً: «عندي كورة الساعة 8 بالليل ساعة ونص») وأنا أقولك تاكل إيه وإمتى، وتشرب قد إيه، وتعمل إيه بعدها.');coChips(CO_START)}
+  setTimeout(()=>{if(matchMedia('(hover:hover)').matches)$('chT').focus()},50)}
+function coClose(pop){if($('coachW').hidden)return;$('coachW').hidden=true;document.body.classList.remove('shOpen');if(!pop)history.back()}
+addEventListener('popstate',()=>coClose(true));
+$('coachGo').addEventListener('click',coOpen);$('chX').addEventListener('click',()=>coClose());
+$('chF').addEventListener('submit',e=>{e.preventDefault();const t=$('chT').value.trim();if(!t)return;$('chT').value='';coSay(esc(t),'me');coReply(t)});
+$('chQ').addEventListener('click',e=>{const v=e.target.closest('[data-cq]')?.dataset.cq;if(!v)return;if(v[0]==='@'){coSay(esc(e.target.closest('button').textContent),'me');return coAct(v)}coSay(esc(v),'me');coReply(v)});
+
 
 // يقفل اليوم لوحده عند نص الليل
 let lastDay=key(today());

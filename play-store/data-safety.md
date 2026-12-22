@@ -17,5 +17,22 @@
   - Yes ← App activity ← **Other actions** ← Collected، Not shared، **Processed ephemerally**، Optional، الغرض: **App functionality**.
 - **النسخة الاحتياطية والتصدير:** المستخدم هو اللي بيختار يحفظ الملف أو يبعته، والتطبيق مبيبعتش حاجة لوحده.
 
+## تصوير الأكل (Gemini) ⚠️ ده بيغيّر الإجابة
+من نسخة v12، المستخدم يقدر يصوّر أكله والصورة **بتتبعت لـ Google Gemini** (بمفتاح المستخدم نفسه). عشان كده الإجابة الصح:
+| السؤال | الإجابة |
+|---|---|
+| Does your app collect or share any of the required user data types? | **Yes** |
+| Is all of the user data collected by your app encrypted in transit? | **Yes** (HTTPS) |
+| Do you provide a way for users to request that their data is deleted? | **No** (التطبيق مبيحفظش الصور، والمستخدم بيمسح كل حاجة من «أنا ← امسح كل حاجة») |
+
+وبعدين في قايمة أنواع البيانات اختار:
+- **Photos and videos ← Photos**:
+  - Collected: **Yes** — Shared: **Yes** (مع Google Gemini عشان تحليل الصورة)
+  - **Processed ephemerally**: Yes (متتحفظش)
+  - Required or optional: **Optional** (المستخدم بيختار يصوّر)
+  - Purpose: **App functionality**
+
+لو مش عايز تجاوب كده، شيل ميزة التصوير من نسخة Play قبل الرفع، وساعتها الإجابة ترجع «No» زي ما فوق.
+
 ## Health Connect
 التطبيق بيقرا **الخطوات والوزن** بس، ولما المستخدم يدوس الزرار بس، ومبيكتبش حاجة. دي «بيانات صحية» بس **مبتخرجش من الموبايل**، فمش «Collected» بتعريف جوجل. هتجاوب على أسئلتها في استمارة Health Connect (شوف `health-connect.md`).
