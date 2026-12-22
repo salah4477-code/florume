@@ -504,6 +504,7 @@ button.sm{min-height:36px;padding:0 14px;font-size:14px;border-radius:99px;color
 .ob .sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.ob .sum div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}.ob .sum b{display:block;font-size:22px}.ob .sum span{color:var(--mut);font-size:13px}
 .ob .skip{background:none;border:0;color:var(--mut);font:inherit;text-decoration:underline;cursor:pointer;padding:8px}
 /* v12: طريقة الطبخ + تصوير الأكل + المدرب */
+.chk{margin:6px 0 0;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--pri) 9%,transparent);line-height:1.6}
 .vg{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 8px}.vg .vl{font-size:13px;color:var(--mut);min-width:64px}.vg .chips{margin:0}.vg button small{font-size:11.5px;opacity:.85;font-weight:600}
 .phx .acts{margin:0 0 10px;flex-wrap:wrap}.phx #phMsg{margin:0 0 8px}
 .phl li{align-items:center;gap:8px}.phl .n{display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:0}.phl .pt{flex:1;min-width:0}.phl .pt small{display:block}.phl input[type=checkbox]{width:20px;height:20px;min-height:0;min-width:20px;flex:none;vertical-align:middle;accent-color:var(--pri);margin:0}
@@ -593,7 +594,7 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 <div><label for="iKcal">السعرات</label><input id="iKcal" type="number" inputmode="decimal" min="0" step="any" placeholder="تلقائي"></div>
 <div><label for="iMeal">الوجبة</label><select id="iMeal"><option value="b">فطار</option><option value="l">غدا</option><option value="d">عشا</option><option value="s">سناك</option></select></div>
 <div id="iPcW" hidden><label for="iPc">وزن الواحدة (جرام)</label><input id="iPc" type="number" inputmode="decimal" min="0" step="any" placeholder="تقريباً"></div>
-<div id="iVarW" class="port" style="grid-column:1/-1" hidden><div class="ql">طريقة الطبخ (بتغيّر السعرات)</div><div id="iVar"></div></div>
+<div id="iVarW" class="port" style="grid-column:1/-1" hidden><div class="ql">طريقة الطبخ (بتغيّر السعرات)</div><div id="iVar"></div><p class="hint chk" id="iVarH" hidden></p></div>
 <div id="iPortW" class="port" style="grid-column:1/-1" hidden><div class="ql">حصص جاهزة (دوسة تحط الوزن، ودوسة تانية تزوّد حصة)</div><div class="chips" id="iPort" role="group" aria-label="حصص جاهزة"></div></div>
 <div style="grid-column:1/-1;margin:-2px 0 0;font-weight:600;color:var(--ink)" class="hint" id="iMac"></div>
 <details class="more"><summary>بروتين وكارب ودهون (اختياري)</summary>
@@ -1002,20 +1003,22 @@ function resolve(n){n=String(n||'').trim();if(!n)return null;const L=allFoods(),
   const C=L.filter(f=>{const m=nrm(f[0]),w0=m.split(' ')[0];return m.startsWith(q+' ')||(qs.length===1&&w0!==q&&w0.length<=q.length+1&&wOk(w0,q))});
   if(!C.length)return null;const d=DEF[q]||DEF[SYN[q]];
   return C.sort((a,b)=>((uc.get(b[0])||0)-(uc.get(a[0])||0))||((b[0]===d)-(a[0]===d))||(nrm(a[0]).length-nrm(b[0]).length))[0]}
-let sugL=[];
+let sugL=[],sugCk=[];
 // الصنف موجود في قايمة الشرب وإنت في الأكل (أو العكس)؟
 function otherHits(q){const O=kind==='food'?DRINK:FOOD,qs=q.split(' ');return O.filter(f=>qs.every(w=>wOk(nrm(f[0]),w)))}
 function sug(){
   const el=$('sug'),q=norm($('iName').value);
   if(!q||document.activeElement!==$('iName')){el.hidden=true;$('iName').setAttribute('aria-expanded','false');return}
   const qs=q.split(' '),uc=useCount(),best=resolve($('iName').value)?.[0];sugL=allFoods().map(f=>[f,nrm(f[0])]).filter(([f,n])=>f[0]!==$('iName').value.trim()&&qs.every(w=>wOk(n,w))).sort((a,b)=>((b[0][0]===best)-(a[0][0]===best))||(b[1].startsWith(q)-a[1].startsWith(q))||((uc.get(b[0][0])||0)-(uc.get(a[0][0])||0))||(b[1].includes(q)-a[1].includes(q))||a[1].length-b[1].length).slice(0,8).map(([x])=>x);
-  const oh=sugL.length<3?otherHits(q):[];
-  el.hidden=!sugL.length&&!oh.length;$('iName').setAttribute('aria-expanded',String(!el.hidden));
-  el.innerHTML=sugL.map((x,i)=>'<button type="button" role="option" data-s="'+i+'"><span>'+esc(x[0])+'</span><small>'+fmt(x[1])+' سعر / 100 · '+catOf(x[0])+'</small></button>').join('')
+  sugCk=chkSug(q);if(sugCk.length)sugL=[];
+  const oh=sugL.length<3&&!sugCk.length?otherHits(q):[];
+  el.hidden=!sugL.length&&!oh.length&&!sugCk.length;$('iName').setAttribute('aria-expanded',String(!el.hidden));
+  el.innerHTML=sugCk.map(([n,t],i)=>{const P=CHK_P[t],f=FOOD.find(x=>x[0]===n),L=chkItems(f,t===3?2:1),K=t===1||t===2?Math.round(vCalc(f,{part:P[2]})[1]*P[1]/100):L.reduce((a,x)=>a+x.kcal,0);
+    return '<button type="button" role="option" data-ck="'+i+'"><span>'+chkLbl(n,t)+'</span><small>'+(t===0||t===3?(t===3?'2 ربع صدر + 2 ربع ورك':'ربع صدر + ربع ورك')+' ≈ '+fmt(L.reduce((a,x)=>a+x.amt,0))+' جم':'≈ '+P[1]+' جم لحم')+' · '+fmt(K)+' سعر</small></button>'}).join('')+sugL.map((x,i)=>'<button type="button" role="option" data-s="'+i+'"><span>'+esc(x[0])+'</span><small>'+fmt(x[1])+' سعر / 100 · '+catOf(x[0])+'</small></button>').join('')
     +(oh.length?'<button type="button" data-other="1"><span>دوّر في '+(kind==='food'?'الشرب':'الأكل')+'</span><small>'+oh.length+' صنف زي «'+esc(oh[0][0])+'»</small></button>':'');
 }
 $('sug').addEventListener('pointerdown',e=>e.preventDefault());
-$('sug').addEventListener('click',e=>{if(e.target.closest('[data-other]')){const v=$('iName').value;document.querySelector('.seg [data-k="'+(kind==='food'?'drink':'food')+'"]').click();$('iName').value=v;$('iName').focus();sug();return}const i=e.target.closest('[data-s]')?.dataset.s;if(i==null)return;$('iName').value=sugL[i][0];$('sug').hidden=true;autoK();$('iAmt').focus()});
+$('sug').addEventListener('click',e=>{{const c=e.target.closest('[data-ck]')?.dataset.ck;if(c!=null)return chkPick(...sugCk[c])}if(e.target.closest('[data-other]')){const v=$('iName').value;document.querySelector('.seg [data-k="'+(kind==='food'?'drink':'food')+'"]').click();$('iName').value=v;$('iName').focus();sug();return}const i=e.target.closest('[data-s]')?.dataset.s;if(i==null)return;$('iName').value=sugL[i][0];$('sug').hidden=true;autoK();$('iAmt').focus()});
 let sugT;$('iName').addEventListener('input',()=>{clearTimeout(sugT);sugT=setTimeout(sug,80)});
 $('iName').addEventListener('focus',()=>{sug();setTimeout(()=>$('iName').scrollIntoView({block:'start',behavior:'smooth'}),250)});
 $('iName').addEventListener('blur',()=>setTimeout(()=>{$('sug').hidden=true},150));
@@ -1029,6 +1032,8 @@ function autoK(){
   [['iP',2],['iC',3],['iF',4]].forEach(([id,j])=>$(id).placeholder=has?g(f[j]*a/100):'اختياري');
   $('iMac').textContent=(f&&f[0]!==nm&&(!lookup(nm)||f!==fb)&&$('iKcal').value===''?'هيتسجل كـ «'+f[0]+'»'+(a?' · ':''):'')+(um==='n'&&a?g(+$('iAmt').value)+' '+(pc?.[1]||'حبة')+' ≈ '+fmt(a)+(kind==='food'?' جرام':' مللي')+(f?' · '+fmt(f[1]*a/100)+' سعر':''):portSel&&a?g(portSel.n)+' '+portSel.l+' ≈ '+fmt(a)+(kind==='food'?' جرام':' مللي')+(f?' · '+fmt(f[1]*a/100)+' سعر':''):'');
   $('bAi').hidden=!(ai||GK())||!$('iName').value.trim()||!!lookup(nm);
+  {const hv=fb&&chkHalves(fb[0],portSel);if(hv){const L=chkItems(fb,hv),K=L.reduce((a,x)=>a+x.kcal,0),P=L.reduce((a,x)=>a+x.p,0);
+    $('iKcal').placeholder=fmt(K);$('iMac').textContent=(hv===2?'فرخة كاملة = 2 ربع صدر + 2 ربع ورك':'نص الفرخة = ربع صدر + ربع ورك')+' (لحم من غير عضم). هيتسجلوا صنفين: '+L.map(x=>x.name+' '+fmt(x.amt)+' جم').join(' + ')+' · '+fmt(K)+' سعر · '+g(P)+' جم بروتين'}}
 }
 function renderDay(){
   const k=key(cur),d=day(k),cl=closed(k),fut=cur>today();
@@ -1088,7 +1093,11 @@ $('fAdd').addEventListener('submit',e=>{
   let pcl=prt?prt.l:null;
   if(um==='n'){const known=pieceOf(name);pcl=known?.[1]||'حبة';
     if(+$('iPc').value){const p={...prof()};p.pcs={...(p.pcs||{}),[name]:[+$('iPc').value,pcl]};docs.profile=p;save('profile')}}
-  const f0=lookup(name),f=vApply(f0);if(f&&f!==f0)name=f[0];
+  const f0=lookup(name),hv=f0&&prt&&chkHalves(f0[0],prt);
+  if(hv&&$('iKcal').value===''&&['iP','iC','iF'].every(id=>$(id).value==='')){const k=key(cur),d=ensure(k),ml=$('iMeal').value;
+    d.items=[...d.items,...chkItems(f0,hv).map((x,i)=>({id:uidGen()+i,kind:'food',unit:'g',meal:ml,...x}))];portSel=null;save('d'+k);
+    $('iName').value=$('iAmt').value=$('iKcal').value=$('iPc').value='';$('addMsg').textContent='';fillList();autoK();renderAll();return}
+  const f=vApply(f0);if(f&&f!==f0)name=f[0];
   let kc=$('iKcal').value===''?null:+$('iKcal').value;
   const man={};[['p','iP'],['c','iC'],['f','iF']].forEach(([k,id])=>{if($(id).value!=='')man[k]=+$(id).value});
   const hasM=Object.keys(man).length>0,known=f&&f[2]!=null;
@@ -1128,7 +1137,7 @@ const PORT={'رز ومكرونة وحبوب':[['طبق',200],['نص طبق',100]
  'شوربة':[['طبق',250],['كوباية',240]],'عيش ومخبوزات':[['رغيف',90],['شريحة',30]],
  'شاي وقهوة وأعشاب':[['كوباية',200],['فنجان',70]],'مية ومشروبات غازية':[['كوباية',250],['كانز',330]],'عصاير':[['كوباية',250],['نص كوباية',125]]};
 let portSel=null;// {name,l,g,n}
-function portions(n){const f=lookup(n)||resolve(n);if(!f)return[];const nm=f[0],out=[],add=(l,g)=>{if(g>0&&!out.some(x=>x[0]===l))out.push([l,g])};
+function portions(n){const f=lookup(n)||resolve(n);if(!f)return[];if(kind==='food'&&isWhole(f[0]))return CHK_P.map(x=>[x[0],x[1]]);const nm=f[0],out=[],add=(l,g)=>{if(g>0&&!out.some(x=>x[0]===l))out.push([l,g])};
   const pc=prof().pcs?.[nm]||PIECE[nm];if(pc)add(pc[1],pc[0]);
   const v=nrm(nm);
   if(kind==='drink')(PORT[catOf(nm)]||[['كوباية',250],['نص كوباية',125]]).forEach(x=>add(...x));
@@ -1142,6 +1151,7 @@ function renderPort(){const nm=$('iName').value.trim(),P=nm?portions(nm):[],u=ki
 const g2=v=>(+(+v).toFixed(1)).toLocaleString('en-US');
 $('iPort').addEventListener('click',e=>{const b=e.target.closest('[data-pi]');if(!b)return;const nm=$('iName').value.trim(),l=b.dataset.l,gr=+b.dataset.g;
   if(portSel&&portSel.name===nm&&portSel.l===l&&portSel.g===gr&&Math.abs(+$('iAmt').value-portSel.g*portSel.n)<.05)portSel.n++;else portSel={name:nm,l,g:gr,n:1};
+  {const cp=isWhole(nm)&&CHK_P.find(x=>x[0]===l);if(cp)vSel.s={...vSel.s,part:cp[2]}}
   um='w';$('iAmt').value=+(portSel.g*portSel.n).toFixed(1);autoK()});
 // ---- أكلت ده تاني: الأصناف اللي أكلتها آخر 7 أيام، دوسة تضيفها بنفس الكمية والوجبة ----
 let again=[];
@@ -1828,7 +1838,7 @@ function qParse(text){
         if(QP.test(w)){unit='pc';pw=T[i];T[i]=''}}
       if(w==='من')T[i]=''}
     let name=T.filter(Boolean).join(' ');if(!name&&pw)name=pw;if(pw&&name!==pw&&/^بيض/.test(norm(pw))&&!/^بيض/.test(norm(name)))name='بيض '+name;
-    return{part,qty,unit,mult,name,alts:qMatch(name),pick:0,on:true}})}
+    return{part,qty,unit,mult,name,alts:qMatch(name),pick:0,on:true}}).flatMap(qChk)}
 function qAmt(o){const c=o.alts[o.pick];if(!c)return null;const dr=c[5]==='drink',pc=PIECE[c[0]]||prof().pcs?.[c[0]]||PIECE[pre(c[0])];
   const q=o.qty??1;let g0,cnt=null,pcl=null;
   if(o.unit==='g'||o.unit==='ml')g0=q*o.mult;
@@ -2121,6 +2131,7 @@ function renderAll(){applyUI();renderCoach();renderRem();schedRem();setTimeout(s
 // ---- v12: طريقة الطبخ لكل صنف (الجلد، الشوي، القلي، الدهن) ----
 // كل اختيار بيغيّر البروتين/الكارب/الدهون لكل 100 جرام بالنسبة للصنف زي ما هو في القايمة، والسعرات بتتحسب من الفرق (4 و4 و9)
 const VG={
+ part:{l:'القطعة',o:[['فرخة مخلوطة'],['صدر',{p:1.1,f:.87}],['ورك',{p:.89,f:1.61}]]},
  skin:{l:'الجلد',o:[['بالجلد'],['من غير جلد',{p:1.08,f:.45}]]},
  crust:{l:'الجلد والقشرة',o:[['بالجلد والقشرة'],['من غير الجلد والقشرة',{p:1.12,c:.25,f:.45}]]},
  grill:{l:'الشوي',o:[['فحم',{f:.92}],['غاز أو فرن'],['طاسة أو جريل بزيت',{af:3}]],d:1},
@@ -2132,6 +2143,9 @@ const VG={
 const VB='(?:^| )',VE='(?:$| )';
 const VR=[
  [/جلد|كبد|قوانص|رقاب|ارجل|بيض|غضاريف|كاري|مدخن|لانشون|ناجتس|استربس|مجمد|كوردون|قليل|لايت|سوداني|نيي|معلب|بيتزا|ساندويتش|برجر فراخ|كريب|سمك|في الفرن|حمص|مكرونه .*(فراخ|بولونيز|بشاميل)/,[]],
+ [/^فراخ (مشويه|روستو)$/,['part','skin','grill']],
+ [/^فراخ مسلوقه$/,['part','skin']],
+ [/^فراخ مقليه$/,['part','crust','fry']],
  [/بروست|كرسبي|فراخ مقليه|اجنحه فراخ مقليه/,['crust','fry']],
  [/بانيه/,['fry']],
  [/^(صدور|صدر) .*مشوي/,['skin','grill'],{skin:1}],
@@ -2147,10 +2161,10 @@ const VR=[
  [/مسلوق|رز بلبن|فوليه|حراتي|^(بسله|فاصوليا) خضرا$/,[]],
  [/^(فول|عدس|بيصاره|رز|مكرونه|محشي|ملوخيه|بامي|كوسه بالصلصه|بطاطس بالصلصه|بطاطس باللحمه|فاصوليا|لوبيا|سبانخ مطبوخه|قلقاس مطبوخ|خضار سوتيه|بسله|طاجن|مسقعه|كشري|فته|شعريه|برغل|فريك|مقلوبه|برياني|شكشوكه|اومليت)/,['fat']],
 ];
-function vGroups(n){if(!n||kind!=='food')return[];const v=nrm(n),r=VR.find(r=>r[0].test(v));return r?r[1].map(id=>({id,...VG[id],d:r[2]?.[id]??VG[id].d??0})):[]}
+function vGroups(n,any){if(!n||(!any&&kind!=='food'))return[];const v=nrm(n),r=VR.find(r=>r[0].test(v));return r?r[1].map(id=>({id,...VG[id],d:r[2]?.[id]??VG[id].d??0})):[]}
 let vSel={n:'',s:{}};
 // الصنف بعد طريقة الطبخ: [الاسم (الاختيارات), سعرات, بروتين, كارب, دهون] لكل 100
-function vCalc(f,s){const G=vGroups(f[0]);if(!G.length)return f;const lb=[];let [n,k,p,c,fa]=f,P=p,C=c,F=fa;const has=p!=null;
+function vCalc(f,s){const G=vGroups(f[0],1);if(!G.length)return f;const lb=[];let [n,k,p,c,fa]=f,P=p,C=c,F=fa;const has=p!=null;
   for(const gp of G){const i=s[gp.id]??gp.d;if(i===gp.d||!gp.o[i])continue;const o=gp.o[i][1]||{},od=gp.o[gp.d][1]||{};lb.push(gp.o[i][0]);
     if(has){P*= (o.p??1)/(od.p??1);C*=(o.c??1)/(od.c??1);F=F*(o.f??1)/(od.f??1)+(o.af||0)-(od.af||0)}
     else k*=1+.3*(((o.f??1)/(od.f??1))-1)+((o.af||0)-(od.af||0))*9/Math.max(k,1)}
@@ -2160,7 +2174,8 @@ function vCalc(f,s){const G=vGroups(f[0]);if(!G.length)return f;const lb=[];let 
 function vApply(f){return f&&vSel.n===f[0]?vCalc(f,vSel.s):f}
 // الاسم الأصلي لصنف متسجل بطريقة طبخ: "فراخ مشوية (فحم)" ← "فراخ مشوية"
 function vBase(n){const m=/^(.*) \(([^()]*)\)$/.exec(n||'');return m&&CATOF[m[1]]?m[1]:n}
-function renderVar(){const nm=$('iName').value.trim(),f=nm?lookup(nm)||resolve(nm):null,G=f?vGroups(f[0]):[];
+function renderVar(){const nm=$('iName').value.trim(),f=nm?lookup(nm)||resolve(nm):null,G=f?vGroups(f[0]).filter(gp=>!(gp.id==='part'&&chkHalves(f[0],portSel))):[];
+  {const t=f?chkHint(f[0]):'';if($('iVarH').textContent!==t)$('iVarH').textContent=t;$('iVarH').hidden=!t}
   if(!f||vSel.n!==f[0])vSel={n:f?f[0]:'',s:{}};
   $('iVarW').hidden=!G.length;if(!G.length){if(vHtml){vHtml='';$('iVar').innerHTML=''}return}
   const h=G.map(gp=>{const cur=vSel.s[gp.id]??gp.d;
@@ -2171,6 +2186,39 @@ function renderVar(){const nm=$('iName').value.trim(),f=nm?lookup(nm)||resolve(n
   if(h!==vHtml){vHtml=h;$('iVar').innerHTML=h}
 }
 let vHtml='';
+// ---- v12.1: نص فرخة = ربع صدر + ربع ورك (كل واحد بسعراته وبروتينه)، والفرق بين «صدور فراخ» و«فراخ مشوية» ----
+// وزن اللحم من غير عضم تقريباً: ربع الصدر (صدر وجناح) 150 جم، وربع الورك (ورك ودبوس) 130 جم
+const CHK_W=['فراخ مشوية','فراخ روستو','فراخ مسلوقة','فراخ مقلية'];
+const CHK_P=[['نص فرخة (صدر + ورك)',280,0],['ربع صدر',150,1],['ربع ورك',130,2],['فرخة كاملة',560,0]];
+const isWhole=n=>CHK_W.includes(n);
+// كام نص فرخة (1 = نص، 2 = فرخة كاملة) لو الحصة المختارة نص أو فرخة كاملة
+function chkHalves(n,ps){if(!ps||!isWhole(n)||ps.name!==$('iName').value.trim()||um!=='w'||Math.abs(+$('iAmt').value-ps.g*ps.n)>.05)return 0;return ps.l===CHK_P[0][0]?ps.n:ps.l===CHK_P[3][0]?ps.n*2:0}
+function chkItems(f,n){return [[1,CHK_P[1]],[2,CHK_P[2]]].map(([pi,P])=>{const v=vCalc(f,{...(vSel.n===f[0]?vSel.s:{}),part:pi}),a=P[1]*n;
+  return{name:v[0],amt:a,kcal:Math.round(v[1]*a/100),cnt:n,pcl:P[0],p:+(v[2]*a/100).toFixed(1),c:+(v[3]*a/100).toFixed(1),f:+(v[4]*a/100).toFixed(1)}})}
+function chkHint(n){const F=x=>FOOD.find(y=>y[0]===x);
+  if(isWhole(n))return '«'+n+'» = فرخة مخلوطة (صدر وورك بالجلد)، مش صدور. لو أكلت نص فرخة اختار «نص فرخة» من الحصص وهتتسجل صنفين: ربع صدر (≈150 جم لحم) + ربع ورك (≈130 جم). الصدر بروتينه أعلى ودهونه أقل من الورك.';
+  const m=/^صدور فراخ (مشوية|مسلوقة)$/.exec(n);
+  if(m){const b=F(n),w=F('فراخ '+m[1]);if(b&&w)return 'صدور الفراخ = لحم الصدر بس من غير جلد ولا عضم: '+fmt(b[1])+' سعر و'+g(b[2])+' جم بروتين في الـ100 جرام، مقابل '+fmt(w[1])+' سعر و'+g(w[2])+' جم للفرخة المخلوطة. لو أكلت ربع فرخة (صدر بجلده) اكتب «ربع فرخة صدر».'}
+  if(/^(ورك|دبوس) فراخ/.test(n))return 'ده الورك بس. لو أكلت نص فرخة اكتب «نص فرخة» وهتتسجل صدر وورك.';
+  return ''}
+// «نص فرخه مشويه» في البحث أو الكتابة بالعربي ← [[الصنف، نوع الحصة]]
+function chkSug(q,any){if(!/فرخ/.test(q)||(!any&&kind!=='food'))return[];
+  const t=/كامل/.test(q)?3:/ربع/.test(q)?(/ورك|دبوس/.test(q)?2:1):/(^| )(نص|نصف)( |$)/.test(q)?0:-1;if(t<0)return[];
+  const m=/مشوي|روستو|مسلوق|مقلي/.exec(q);return CHK_W.filter(n=>!m||nrm(n).includes(m[0])).map(n=>[n,t])}
+const chkLbl=(n,t)=>['نص فرخة','ربع فرخة صدر','ربع فرخة ورك','فرخة كاملة'][t]+' '+n.split(' ')[1];
+function chkPick(n,t){const P=CHK_P[t];$('iName').value=n;$('sug').hidden=true;um='w';autoK();
+  vSel.s={...vSel.s,part:P[2]};portSel={name:n,l:P[0],g:P[1],n:1};$('iAmt').value=P[1];autoK();$('iAmt').focus()}
+function qChk(o){const q=nrm(o.part),S=chkSug(q,1);if(!S.length)return[o];
+  // «نص فرخة مشوية ورغيف عيش»: اللي بعد الفرخة صنف تاني
+  {const mm=/^(.*?فرخ\S*(?:\s+(?:مشوي|روستو|مسلوق|مقلي)\S*)?)\s+و\s*(\S.*)$/.exec(o.part);if(mm)return[...qChk({...o,part:mm[1]}),...qParse(mm[2])]}
+  const [n,t]=/روستو|مسلوق|مقلي/.test(q)?S[0]:(S.find(x=>x[0]==='فراخ مشوية')||S[0]),f=FOOD.find(x=>x[0]===n);if(!f)return[o];
+  const k=/\d/.test(o.part)&&o.qty>=1?o.qty:1,m=t===3?2:1,parts=t===1?[1]:t===2?[2]:[1,2];
+  return parts.map(pi=>{const P=CHK_P[pi],v=vCalc(f,{part:P[2]});return{part:o.part+' ← '+P[0],qty:null,unit:'g',mult:1,name:v[0],alts:[v],pick:0,on:true,g:P[1]*k*m}})}
+// اسم بطريقة طبخ زي «فراخ مشوية (صدر، من غير جلد)» ← قيمه
+function vFromName(name,L){const m=/^(.*) \(([^()]*)\)$/.exec(name||'');if(!m)return null;const b=L.find(x=>nrm(x[0])===nrm(m[1]));if(!b)return null;
+  const G=vGroups(b[0],1),sel={};let ok=0;for(const lb of m[2].split(/[،,]\s*/))for(const gp of G){const i=gp.o.findIndex(o=>nrm(o[0])===nrm(lb));if(i>=0){sel[gp.id]=i;ok++}}
+  return ok?vCalc(b,sel):null}
+
 $('iVar').addEventListener('click',e=>{const b=e.target.closest('[data-vg]');if(!b)return;vSel.s={...vSel.s,[b.dataset.vg]:+b.dataset.vi};autoK()});
 
 // ---- v12: تصوير الأكل بالذكاء الاصطناعي (Gemini بمفتاح المستخدم نفسه) ----
@@ -2189,7 +2237,7 @@ async function gemCall(parts,schema){const key=GK();if(!key)throw{code:'nokey'};
   throw last}
 const gemErr=e=>({nokey:'حط مفتاح Gemini الأول من «أنا ← تصوير الأكل».',net:'التصوير محتاج نت. اتأكد إنك متوصل وجرّب تاني.',quota:'خلصت المحاولات المجانية للمفتاح ده دلوقتي. استنى شوية أو جرّب بكرة، أو سجّل بإيدك.',key:'المفتاح مش شغال. اتأكد إنك نسخته كله صح من «أنا ← تصوير الأكل».',model:'خدمة جوجل مش متاحة دلوقتي، جرّب بعدين.',parse:'مقدرتش أفهم الرد. جرّب صورة أوضح.'}[e?.code]||'حصلت مشكلة، جرّب تاني.');
 const PH_SCHEMA={type:'OBJECT',properties:{items:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},kind:{type:'STRING',enum:['food','drink']},grams:{type:'NUMBER'},kcal:{type:'NUMBER'},protein_g:{type:'NUMBER'},carbs_g:{type:'NUMBER'},fat_g:{type:'NUMBER'}},required:['name','kind','grams','kcal','protein_g','carbs_g','fat_g']}},note:{type:'STRING'}},required:['items']};
-function phPrompt(){return 'إنت مساعد تغذية للأكل المصري. حدد كل صنف أكل أو شرب باين في الصورة. لكل صنف: name اسم الصنف بالعامية المصرية، ولو الصنف موجود في القايمة اللي تحت استخدم نفس الاسم بالظبط حرف بحرف. kind: "food" أو "drink". grams: الكمية اللي في الصورة بالجرام (وللشرب بالمللي) قدّرها من حجم الطبق والملاعق والعيش. kcal وprotein_g وcarbs_g وfat_g للكمية دي كلها. لو الأكل مشوي أو مقلي أو بجلد أو من غيره وضّح ده في الاسم لو مش في القايمة. note: جملة قصيرة بالعامية المصرية عن الطبق، أو اطلب صورة أوضح لو مش واضحة. متخترعش أصناف مش في الصورة.\nالقايمة: '+[...FOOD,...DRINK].map(x=>x[0]).join('، ')}
+function phPrompt(){return 'إنت مساعد تغذية للأكل المصري. حدد كل صنف أكل أو شرب باين في الصورة. لكل صنف: name اسم الصنف بالعامية المصرية، ولو الصنف موجود في القايمة اللي تحت استخدم نفس الاسم بالظبط حرف بحرف. kind: "food" أو "drink". grams: الكمية اللي في الصورة بالجرام (وللشرب بالمللي) قدّرها من حجم الطبق والملاعق والعيش. kcal وprotein_g وcarbs_g وfat_g للكمية دي كلها. لو الأكل مشوي أو مقلي أو بجلد أو من غيره وضّح ده في الاسم لو مش في القايمة. note: جملة قصيرة بالعامية المصرية عن الطبق، أو اطلب صورة أوضح لو مش واضحة. لو فيه فرخة أو نص فرخة أو ربع، قسّمها قطع: «فراخ مشوية (صدر)» و«فراخ مشوية (ورك)» (أو روستو/مسلوقة/مقلية)، وgrams وزن اللحم من غير عضم (ربع الصدر حوالي 150 وربع الورك حوالي 130). وصدور الفراخ من غير جلد اسمها «صدور فراخ مشوية». متخترعش أصناف مش في الصورة.\nالقايمة: '+[...FOOD,...DRINK].map(x=>x[0]).join('، ')}
 async function phPrep(file){const url=URL.createObjectURL(file);
   try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
     const s=Math.min(1,1024/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));
@@ -2197,7 +2245,7 @@ async function phPrep(file){const url=URL.createObjectURL(file);
 let phL=[];// [{on,name,kind,g,per:[k,p,c,f],src}]
 function phMatch(it){const dr=it.kind==='drink',L=dr?DRINK:FOOD,q=nrm(it.name||'');
   const mine=(prof().foods||[]).filter(f=>f.u===(dr?'ml':'g')&&f.p!=null).map(f=>[f.n,f.k,f.p,f.c,f.f]);
-  return [...mine,...L].find(x=>nrm(x[0])===q)||null}
+  return [...mine,...L].find(x=>nrm(x[0])===q)||vFromName(it.name,L)||null}
 function phRender(){const u=k=>k==='drink'?'مللي':'جم';
   $('phR').innerHTML=phL.length?'<ul class="list phl">'+phL.map((x,i)=>'<li><label class="n"><input type="checkbox" data-pi="'+i+'"'+(x.on?' checked':'')+'><span class="fi" aria-hidden="true">'+foodIc(x.name,x.kind==='drink')+'</span><span class="pt">'+esc(x.name)+'<small>'+(x.src?'من القايمة':'تقدير الذكاء الاصطناعي')+' · ب '+g(x.per[1]*x.g/100)+' · ك '+g(x.per[2]*x.g/100)+' · د '+g(x.per[3]*x.g/100)+' جم</small></span></label><span class="pg"><input type="number" inputmode="decimal" min="0" step="any" data-pg="'+i+'" value="'+Math.round(x.g)+'" aria-label="كمية '+esc(x.name)+'"><small>'+u(x.kind)+'</small></span><span class="k in">'+fmt(x.per[0]*x.g/100)+'</span></li>').join('')+'</ul><div class="acts"><button type="button" class="pri" id="phAdd">ضيف المختار ('+phL.filter(x=>x.on).length+')</button><button type="button" class="ghost" id="phNo">إلغاء</button></div><p class="hint">راجع الكميات وغيّرها لو محتاج: الصورة بتدّي تقدير مش وزن مظبوط.</p>':''}
 $('phR').addEventListener('change',e=>{const t=e.target;if(t.dataset.pi!=null)phL[t.dataset.pi].on=t.checked;else if(t.dataset.pg!=null)phL[t.dataset.pg].g=Math.max(0,+t.value||0);phRender()});

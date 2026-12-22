@@ -305,7 +305,7 @@ test('طريقة الطبخ: فراخ مشوية فحم من غير جلد أق�
   const base = await p.evaluate(() => window.__dbg().FOOD.find(x => x[0] === 'فراخ مشوية'));
   await sheet(p); await p.fill('#iName', 'فراخ مشوية'); await p.fill('#iAmt', '200'); await p.tick();
   assert.ok(await p.isVisible('#iVarW'), 'اختيارات طريقة الطبخ مش ظاهرة');
-  assert.deepEqual(await p.$$eval('#iVar .vl', a => a.map(x => x.textContent)), ['الجلد', 'الشوي']);
+  assert.deepEqual(await p.$$eval('#iVar .vl', a => a.map(x => x.textContent)), ['القطعة', 'الجلد', 'الشوي']);
   await p.click('#iVar [data-vg=skin][data-vi="1"]'); await p.click('#iVar [data-vg=grill][data-vi="0"]'); await p.tick();
   assert.match(txt(await p.textContent('#iMac')), /فراخ مشوية \(من غير جلد، فحم\)/);
   await p.click('#fAdd button[type=submit]'); await p.tick();
@@ -322,6 +322,38 @@ test('طريقة الطبخ: فراخ مشوية فحم من غير جلد أق�
   const fv = txt(await p.textContent('#iVar'));
   assert.ok(!/دهن قليل/.test(fv) && /دهن زيادة/.test(fv), fv);
   await p.fill('#iName', 'خيار'); await p.tick(); assert.ok(await p.isHidden('#iVarW'));
+  await p.done();
+});
+
+test('نص فرخة = ربع صدر + ربع ورك، كل واحد بسعراته وبروتينه', async () => {
+  const p = await open({ ls: { profile: PROFILE } });
+  const f = await p.evaluate(() => window.__dbg().FOOD.find(x => x[0] === 'فراخ مشوية'));
+  // الصدر والورك متظبطين على الفرخة المخلوطة: الصدر بروتين أعلى، الورك دهون أعلى
+  const part = (P, F) => { const p = f[2] * P, fa = f[4] * F; return [f[1] + 4 * (p - f[2]) + 9 * (fa - f[4]), p] };
+  const [kb, pb] = part(1.1, .87), [kl, pl] = part(.89, 1.61);
+  await sheet(p); await p.fill('#iName', 'نص فرخة مشوية'); await p.focus('#iName'); await p.tick(300);
+  const sg = await p.$$eval('#sug [data-ck]', a => a.map(x => x.innerText.replace(/\s+/g, ' ').trim()));
+  assert.equal(sg.length, 1); assert.match(sg[0], /^نص فرخة مشوية ربع صدر \+ ربع ورك ≈ 280 جم/);
+  await p.click('#sug [data-ck="0"]'); await p.tick();
+  assert.equal(await p.inputValue('#iName'), 'فراخ مشوية'); assert.equal(await p.inputValue('#iAmt'), '280');
+  assert.match(txt(await p.textContent('#iMac')), /نص الفرخة = ربع صدر \+ ربع ورك .*هيتسجلوا صنفين: فراخ مشوية \(صدر\) 150 جم \+ فراخ مشوية \(ورك\) 130 جم/);
+  assert.ok(!(await p.$('#iVar [data-vg=part]')), 'اختيار القطعة لازم يستخبى مع نص فرخة');
+  assert.match(txt(await p.textContent('#iVarH')), /فرخة مخلوطة .*مش صدور/);
+  await p.click('#fAdd button[type=submit]'); await p.tick();
+  let its = (await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1'))))['d2026-12-21'].items;
+  assert.deepEqual(its.map(x => [x.name, x.amt, x.kcal, x.p, x.pcl]), [['فراخ مشوية (صدر)', 150, Math.round(kb * 1.5), +(+pb.toFixed(1) * 1.5).toFixed(1), 'ربع صدر'], ['فراخ مشوية (ورك)', 130, Math.round(kl * 1.3), +(+pl.toFixed(1) * 1.3).toFixed(1), 'ربع ورك']]);
+  assert.ok(pb > f[2] && pl < f[2] && kl > kb, 'الصدر لازم بروتينه أعلى والورك سعراته أعلى');
+  // صدور الفراخ: جملة توضح الفرق، وربع ورك من الحصص بيختار «ورك»
+  await sheet(p); await p.fill('#iName', 'صدور فراخ مشوية'); await p.tick();
+  assert.match(txt(await p.textContent('#iVarH')), /صدور الفراخ = لحم الصدر بس من غير جلد ولا عضم: 165 سعر و31 جم بروتين .* مقابل 190 سعر و27 جم للفرخة المخلوطة/);
+  await p.fill('#iName', 'فراخ مشوية'); await p.tick(); await p.click('#iPort [data-l="ربع ورك"]'); await p.tick();
+  assert.equal(await p.getAttribute('#iVar [data-vg=part][data-vi="2"]', 'aria-pressed'), 'true');
+  // الكتابة بالعربي
+  await p.click('#qtW summary'); await p.fill('#qtT', 'نص فرخة مشوية ورغيف عيش بلدي'); await p.click('#qtGo'); await p.tick();
+  await p.click('#qtAdd'); await p.tick();
+  its = (await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1'))))['d2026-12-21'].items;
+  assert.deepEqual(its.slice(2).map(x => [x.name, x.amt]), [['فراخ مشوية (صدر)', 150], ['فراخ مشوية (ورك)', 130], ['عيش بلدي', 90]]);
+  assert.match((await items(p))[0], /🍗/);
   await p.done();
 });
 
@@ -426,7 +458,7 @@ test('كل التبويبات بتفتح من غير أخطاء', async () => {
   for (const t of tests) {
     if (only && !t.name.includes(only)) continue;
     try { await t.fn(); pass++; console.log('✓', t.name); }
-    catch (e) { fail++; console.log('✗', t.name, '\n   ', (e.message || e).split('\n').slice(0, 6).join('\n    ')); }
+    catch (e) { fail++; console.log('✗', t.name, '\n   ', (e.message || e).split('\n').slice(0, process.env.FULL ? 60 : 6).join('\n    ')); }
   }
   await browser.close(); server.close();
   console.log(`\n${pass} نجح، ${fail} فشل`); process.exit(fail ? 1 : 0);
