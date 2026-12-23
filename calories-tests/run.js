@@ -700,7 +700,7 @@ test('زامن مع الساعة: كل البيانات بزرار واحد، م
   assert.ok(all.weights.list.some(x => x.d === '2026-12-21' && x.w === 91.4));
   const t = txt(await p.textContent('#watchBox'));
   assert.match(t, /اتزامن: 1 تمرين، 8,432 خطوة، نوم 7 س و10 د، النبض، نبض الراحة، السعرات النشطة، الأكسجين، الوزن 91\.4 كجم، الدهون \u206622\.5%\u2069\./);
-  assert.match(t, /نبض الراحة58/); assert.match(t, /الأكسجين\u206693%\u2069أقل قراية \u206688%\u2069/); assert.match(t, /الأكسجين نزل لـ\u206688%\u2069/); assert.match(t, /متوسط النبض72من 55 لـ140/);
+  assert.match(t, /نبض الراحة58/); assert.match(t, /الأكسجين\u206693%\u2069أقل قراية \u206688%\u2069/); assert.match(t, /الأكسجين نزل لـ\u206688%\u2069/); assert.match(t, /متوسط النبض72أقل 55 · أعلى 140/);
   // مزامنة تانية: مفيش تكرار
   await sync(); d = await D();
   assert.equal(d.ex.filter(e => e.hc === 'hc:run1').length, 1); assert.equal(d.ex.filter(e => e.hc === 'steps').length, 1);
@@ -721,6 +721,15 @@ test('زامن مع الساعة: نبض الراحة أعلى من المعتا
   await p.click('#dPrev'); await p.tick();
   await p.click('#wSync'); await p.tick();
   assert.match(txt(await p.textContent('#wMsg')), /اليوم ده مقفول/);
+  await p.done();
+});
+
+test('زامن مع الساعة: الخطوات اللي كتبتها بإيدك متتمسحش', async () => {
+  const p = await open({ ls: { profile: { ...PROFILE, w: 80 }, 'd2026-12-21': { date: '2026-12-21', items: [], ex: [{ id: 'm1', name: 'خطوات اليوم كله (من العداد)', steps: 11000, min: 85, kcal: 227 }], base: 2000 } }, native: nativeMock });
+  await p.click('#wSync'); await p.tick(); await p.waitForTimeout(150); await p.tick();
+  const ex = (await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1'))))['d2026-12-21'].ex.filter(e => e.name === 'خطوات اليوم كله (من العداد)');
+  assert.equal(ex.length, 1); assert.equal(ex[0].steps, 11000); assert.equal(ex[0].kcal, 227);
+  assert.match(txt(await p.textContent('#wMsg')), /خطواتك المكتوبة بإيدك \(11,000\) سبتها زي ما هي/);
   await p.done();
 });
 

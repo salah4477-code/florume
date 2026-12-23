@@ -2997,6 +2997,8 @@ async function hcSync(){const H=HC();if(!H)return;const btn=$('wSync'),msg=h=>{$
     await step('steps',async()=>{const r=await H.queryAggregated({startDate:isoD(a),endDate:isoD(b),dataType:'steps',bucket:'day',aggregation:'sum'});const st=Math.round((r?.samples||[]).reduce((s,x)=>s+(+x.value||0),0));if(!st)return;
       const i=ACT.findIndex(x=>x[0]===DAYSTEPS),adj=Math.max(0,st-wkSteps),min=Math.max(0,adj-BASESTEPS)/CAD[DAYSTEPS];
       const it={id:uidGen(),name:DAYSTEPS,min:Math.round(min),steps:st,kcal:Math.round(exK(ACT[i],min)),hc:'steps',...(wkSteps?{stx:Math.round(Math.min(st,wkSteps))}:{})};
+      const man=d.ex.find(e=>e.name===DAYSTEPS&&e.hc!=='steps');// خطوات كتبتها بإيدك: متتلمسش
+      if(man){got.push('خطواتك المكتوبة بإيدك ('+fmt(man.steps||0)+') سبتها زي ما هي');return}
       d.ex=[...d.ex.filter(e=>e.name!==DAYSTEPS),it];got.push(fmt(st)+' خطوة')});
     await step('sleep',async()=>{const sl=await slRead(H,cur);if(sl&&!sl.short){slSave(k,{...sl,q:slOf(k)?.q});got.push('نوم '+hmTxt(sl.min))}});
     await step('heartRate',async()=>{const r=await H.queryAggregated({startDate:isoD(a),endDate:isoD(b),dataType:'heartRate',bucket:'day',aggregation:['average','min','max']});const v=(r?.samples||[])[0]?.values||{};
@@ -3016,8 +3018,8 @@ async function hcSync(){const H=HC();if(!H)return;const btn=$('wSync'),msg=h=>{$
   catch(e){msg('حصلت مشكلة مع Health Connect: '+esc(e?.message||e))}finally{btn.disabled=false}}
 $('wSync').addEventListener('click',hcSync);$('wMsg').addEventListener('click',hcAct);
 function renderWatch(){const on=!!HC();$('watchBox').hidden=!on;if(!on)return;const d=day(key(cur)),w=d?.watch;
-  const T=[];if(w?.rhr)T.push(['نبض الراحة',w.rhr,'نبضة/د']);if(w?.hr)T.push(['متوسط النبض',w.hr,'من '+w.hrMin+' لـ'+w.hrMax]);if(w?.spo2)T.push(['الأكسجين','\u2066'+w.spo2+'%'+'\u2069','أقل قراية '+'\u2066'+w.spo2Min+'%'+'\u2069']);
-  if(w?.act){const ap=Math.round((d?.ex||[]).reduce((s,e)=>s+(+e.kcal||0),0));T.push(['نشاط الساعة',fmt(w.act),'التطبيق حاسب '+fmt(ap)+' سعر'])}
+  const T=[];if(w?.rhr)T.push(['نبض الراحة',w.rhr,'نبضة/د']);if(w?.hr)T.push(['متوسط النبض',w.hr,'أقل '+w.hrMin+' · أعلى '+w.hrMax]);if(w?.spo2)T.push(['الأكسجين','\u2066'+w.spo2+'%'+'\u2069','أقل قراية '+'\u2066'+w.spo2Min+'%'+'\u2069']);
+  if(w?.act){const ap=Math.round((d?.ex||[]).reduce((s,e)=>s+(+e.kcal||0),0));T.push(['نشاط الساعة',fmt(w.act),ap?'التطبيق حاسب '+fmt(ap)+' سعر':'حركتك العادية محسوبة في حرقك الأساسي'])}
   $('wTiles').innerHTML=T.map(([l,v,s])=>'<div><span>'+l+'</span><b>'+v+'</b><small>'+s+'</small></div>').join('');
   $('wLast').textContent=w?.at?'آخر مزامنة: '+hm(new Date(w.at)):'';
   let n='';if(w?.rhr){const R=[];for(let i=1;i<=14;i++){const x=day(key(addD(cur,-i)))?.watch?.rhr;if(x)R.push(x)}if(R.length>=4){const av=R.reduce((s,x)=>s+x,0)/R.length;
