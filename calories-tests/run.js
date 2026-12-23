@@ -566,6 +566,68 @@ test('صور التقدّم: بتتحفظ برّه localStorage، والمقار
   await p.done();
 });
 
+test('تمرين الحديد: روتين، مجموعات، راحة، رقم قياسي، وتسجيل الحرق في اليوم', async () => {
+  const ls = { profile: PROFILE, train: { log: [{ id: 'g0', d: '2026-12-18', start: +new Date('2026-12-18T18:00:00'), end: +new Date('2026-12-18T19:00:00'), name: 'دفع', ex: [{ k: 'bench', sets: [{ w: 60, r: 8 }, { w: 60, r: 7 }] }] }] } };
+  const p = await open({ ls });
+  await p.click('nav [data-t=disc]'); await p.click('#discSeg [data-s=gym]'); await p.tick(500);
+  assert.match(txt(await p.textContent('#gymPR')), /بنش بريس بالبار60 كجم × 8/);
+  await p.click('#gymRt [data-rt=b0]'); await p.tick(500);
+  assert.ok(await p.isVisible('#gymNow'));
+  // المرة اللي فاتت ظاهرة، والخانات فاضية بالـ placeholder
+  assert.equal(await p.textContent('#gymEx [data-i="0"] tbody tr:first-child td.pv'), '60×8');
+  assert.equal(await p.getAttribute('#gymEx [data-i="0"] [data-f=w][data-j="0"]', 'placeholder'), '60');
+  // ✓ من غير ما يكتب: بياخد أرقام المرة اللي فاتت
+  await p.click('#gymEx [data-i="0"] [data-ok="0"]'); await p.tick();
+  assert.ok(await p.isVisible('#restBar')); assert.equal(await p.textContent('#restT'), '1:30');
+  await p.tick(30000); assert.equal(await p.textContent('#restT'), '1:00');
+  await p.click('#restBar [data-rs="x"]'); assert.ok(await p.isHidden('#restBar'));
+  // رقم قياسي: 62.5×8 > 60×8
+  await p.fill('#gymEx [data-i="0"] [data-f=w][data-j="1"]', '62.5'); await p.fill('#gymEx [data-i="0"] [data-f=r][data-j="1"]', '8');
+  await p.click('#gymEx [data-i="0"] [data-ok="1"]'); await p.tick();
+  assert.match(txt(await p.textContent('#toastT')), /رقم قياسي جديد في بنش بريس بالبار: \u206662.5×8\u2069/);
+  // من غير عدّات وأرقام سابقة ⇒ خطأ
+  await p.fill('#gymEx [data-i="1"] [data-f=w][data-j="0"]', '20'); await p.click('#gymEx [data-i="1"] [data-ok="0"]'); await p.tick();
+  assert.equal(await p.getAttribute('#gymEx [data-i="1"] [data-f=r][data-j="0"]', 'aria-invalid'), 'true');
+  // ضيف تمرين من البحث
+  await p.click('#gymAdd'); await p.fill('#gpQ', 'عقلة'); await p.tick(400); await p.click('#gpL [data-gk=pullup]'); await p.tick();
+  assert.match(txt(await p.textContent('#gymEx')), /عقلة/);
+  await p.fill('#gymEx [data-i="5"] [data-f=r][data-j="0"]', '10'); await p.click('#gymEx [data-i="5"] [data-ok="0"]'); await p.tick();
+  // التمرين بيكمّل بعد ما تقفل وتفتح التطبيق
+  await p.tick(45 * 60000); await p.reload(); await p.tick(1500);
+  await p.click('nav [data-t=day]'); await p.tick();
+  assert.ok(await p.isVisible('#gymBar')); assert.match(txt(await p.textContent('#gymBar')), /تمرين شغال: دفع: صدر وكتف وتراي/);
+  await p.click('#gymBar'); await p.tick(400);
+  await p.click('#gymEnd'); await p.tick(500);
+  const D = await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1')));
+  const L = D.train.log; assert.equal(L.length, 2); assert.equal(D.train.cur, null);
+  assert.deepEqual(L[1].ex, [{ k: 'bench', sets: [{ w: 60, r: 8 }, { w: 62.5, r: 8 }] }, { k: 'pullup', sets: [{ w: 0, r: 10 }] }]);
+  const ex = D['d2026-12-21'].ex.find(x => x.gym === L[1].id), min = Math.round((L[1].end - L[1].start) / 60000);
+  assert.ok(min >= 45 && min <= 47, 'المدة ' + min); assert.equal(ex.min, min); assert.equal(ex.kcal, Math.round(4 * 93 * min / 60));
+  assert.match(txt(await p.textContent('#gymH')), /3 مجموعة · 980 كجم/);
+  // مسح تمرين من السجل بيشيله من رياضة اليوم، والتراجع بيرجّعه
+  await p.click('#gymH [data-ghx="' + L[1].id + '"]'); await p.click('#gymH [data-ghx="' + L[1].id + '"]'); await p.tick();
+  let d2 = await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1')));
+  assert.equal(d2.train.log.length, 1); assert.equal(d2['d2026-12-21'].ex.length, 0);
+  await p.click('#toastU'); await p.tick(); d2 = await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1')));
+  assert.equal(d2.train.log.length, 2); assert.equal(d2['d2026-12-21'].ex.length, 1);
+  await p.done();
+});
+
+test('تمرين الحديد: احفظ روتين، والإلغاء بيحتاج تأكيد', async () => {
+  const p = await open({ ls: { profile: PROFILE } });
+  await p.click('nav [data-t=disc]'); await p.click('#discSeg [data-s=gym]'); await p.tick(500);
+  await p.click('#gymEmpty'); await p.tick();
+  await p.click('#gymAdd'); await p.click('#gpM [data-m=رجل]'); await p.tick(); await p.click('#gpL [data-gk=squat]'); await p.tick();
+  await p.fill('#gymName', 'رجلي'); await p.dispatchEvent('#gymName', 'change');
+  await p.click('#gymSaveRt'); await p.tick();
+  assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1')).train.rt), [{ n: 'رجلي', ex: ['squat'] }]);
+  await p.click('#gymEnd'); await p.tick(); assert.match(txt(await p.textContent('#toastT')), /علّم ✓/);
+  await p.click('#gymX'); await p.tick(); assert.ok(await p.isVisible('#gymNow'), 'أول دوسة متلغيش');
+  await p.click('#gymX'); await p.tick(); assert.ok(await p.isVisible('#gymIdle'));
+  assert.match(txt(await p.textContent('#gymRt')), /^رجلي/);
+  await p.done();
+});
+
 // ===================== كل الشاشات =====================
 test('كل التبويبات بتفتح من غير أخطاء', async () => {
   const p = await open({ ls: history() });
