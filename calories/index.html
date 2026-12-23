@@ -792,6 +792,7 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 <button type="button" class="ghost" id="xCsv">الأيام (CSV)</button><button type="button" class="ghost" id="xCsvI">كل الأكل (CSV)</button><button type="button" class="ghost" id="xRep">تقرير الأسبوع (PDF)</button></div>
 <textarea id="bTxt" rows="3" placeholder="الصق النسخة الاحتياطية هنا" style="width:100%;margin-top:10px;border:1.5px solid var(--line);background:var(--soft);border-radius:14px;padding:10px;font:14px monospace;color:var(--ink);direction:ltr"></textarea>
 <div class="acts" style="margin-top:8px"><button type="button" class="ghost" id="bRest">استرجع</button></div>
+<h3 style="margin:18px 0 6px">نسخ تلقائية</h3><p class="hint" id="bkHint">التطبيق بياخد نسخة كاملة من بياناتك لوحده قبل أي تحديث، وكل أسبوع. الاسترجاع بيدمج النسخة مع بياناتك الحالية ومبيمسحش حاجة.</p><ul class="list" id="bkL"></ul>
 <p class="msg" id="bMsg"></p></div>
 </section>
 </main>
@@ -1433,7 +1434,7 @@ $('bRest').addEventListener('click',()=>{
   let o;try{o=JSON.parse($('bTxt').value.trim())}catch(e){$('bMsg').textContent='النص ده مش نسخة احتياطية سليمة.';return}
   const inc=o&&o.app==='calories'&&o.docs&&typeof o.docs==='object'?o.docs:null;
   if(!inc){$('bMsg').textContent='النص ده مش نسخة احتياطية من البرنامج.';return}
-  let n=0;for(const [id,v] of Object.entries(inc)){if(!/^(profile|weights|d\d{4}-\d\d-\d\d)$/.test(id)||!v||typeof v!=='object')continue;
+  let n=0;for(const [id,v] of Object.entries(inc)){if(!/^(profile|weights|body|train|d\d{4}-\d\d-\d\d)$/.test(id)||!v||typeof v!=='object')continue;
     if(id==='profile'&&docs.profile){const a=docs.profile.foods||[],b=v.foods||[];v.foods=[...a.filter(x=>!b.some(y=>y.n===x.n&&y.u===x.u)),...b];v.pcs={...(docs.profile.pcs||{}),...(v.pcs||{})}}
     if(id==='weights'&&docs.weights){const m={};for(const x of [...docs.weights.list,...(v.list||[])])m[x.d]=x;v.list=Object.values(m)}
     docs[id]=JSON.parse(JSON.stringify(v));save(id);n++}
@@ -2386,11 +2387,45 @@ $('chF').addEventListener('submit',e=>{e.preventDefault();const t=$('chT').value
 $('chQ').addEventListener('click',e=>{const v=e.target.closest('[data-cq]')?.dataset.cq;if(!v)return;if(v[0]==='@'){coSay(esc(e.target.closest('button').textContent),'me');return coAct(v)}coSay(esc(v),'me');coReply(v)});
 
 
+// ---- v13: حماية البيانات: نسخ تلقائية قبل أي ترقية + ترقيات بتضيف بس ومبتمسحش ----
+const SCHEMA=2,SK='calories.schema',BK='calories.baks';
+const bkList=()=>{try{return JSON.parse(localStorage.getItem(BK))||[]}catch(e){return[]}};
+// بتحفظ نسخة؛ لو المساحة مش مكفية بتسيب نسخ قديمة أقل، ومبتمسحش النسخ اللي موجودة لو فشلت
+function bkSnap(raw,why){if(!raw||!Object.keys(raw).length)return false;const L=bkList(),e={at:Date.now(),why,n:Object.keys(raw).filter(k=>k[0]==='d').length,data:JSON.stringify(raw)};
+  for(let keep=3;keep>=0;keep--){try{localStorage.setItem(BK,JSON.stringify([e,...L].slice(0,keep+1)));if($('bkL').childElementCount)renderBk();return true}catch(x){}}
+  return false}
+// كل ترقية: [رقم النسخة, دالة بتضيف أو بتصلّح من غير ما تمسح]
+const MIGS=[[2,D=>{for(const x of D.weights?.list||[])if(typeof x.w==='string'&&+x.w>0)x.w=+x.w;return D}]];
+function dbOpen(){const raw=lsLoad(),v=+localStorage.getItem(SK)||1;
+  if(v<SCHEMA&&Object.keys(raw).length)bkSnap(raw,'قبل تحديث البيانات');
+  let D=migrate(JSON.parse(JSON.stringify(raw)));for(const [n,f] of MIGS)if(v<n)D=f(D)||D;
+  try{localStorage.setItem(SK,String(SCHEMA))}catch(e){}
+  return D}
+const FSP=()=>{const C=window.Capacitor;return C?.isNativePlatform?.()?C.Plugins?.Filesystem||C.registerPlugin?.('Filesystem'):null};
+// نسخة كل أسبوع جوه التطبيق، ونسخة كل يوم كملف على الموبايل (آخر 14 يوم)
+async function bkAuto(){if(!Object.keys(docs).length)return;const L=bkList();if(!L.length||Date.now()-L[0].at>7*864e5)bkSnap(docs,'نسخة أسبوعية');
+  const F=FSP();if(!F)return;const nm='soraaty-'+key(today())+'.json';
+  try{await F.writeFile({path:'backups/'+nm,data:JSON.stringify({app:'calories',v:1,docs}),directory:'DATA',encoding:'utf8',recursive:true});
+    const r=await F.readdir({path:'backups',directory:'DATA'}),fs=(r.files||[]).map(x=>typeof x==='string'?x:x.name).filter(x=>/^soraaty-\d/.test(x)).sort();
+    for(const old of fs.slice(0,Math.max(0,fs.length-14)))await F.deleteFile({path:'backups/'+old,directory:'DATA'}).catch(()=>{})}catch(e){}
+  renderBk()}
+async function renderBk(){const L=bkList(),F=FSP();let files=[];
+  if(F){try{const r=await F.readdir({path:'backups',directory:'DATA'});files=(r.files||[]).map(x=>typeof x==='string'?x:x.name).filter(x=>/^soraaty-\d/.test(x)).sort().reverse().slice(0,7)}catch(e){}}
+  const dt=t=>{const d=new Date(t);return dl(d)+' '+d.getFullYear()+' · '+hm(d)};
+  $('bkL').innerHTML=L.map((b,i)=>'<li><span class="n">'+esc(b.why)+'<small>'+dt(b.at)+' · '+b.n+' يوم</small></span><button type="button" class="ghost sm" data-bk="'+i+'">استرجعها</button></li>').join('')
+    +files.map(f=>'<li><span class="n">ملف على الموبايل<small>'+f.slice(8,18)+'</small></span><button type="button" class="ghost sm" data-bkf="'+esc(f)+'">استرجعه</button></li>').join('')
+    ||'<li class="hint">لسه مفيش نسخ تلقائية.</li>'}
+async function bkUse(text){bkSnap(docs,'قبل الاسترجاع');$('bTxt').value=text;$('bRest').click();renderBk()}
+$('bkL').addEventListener('click',async e=>{const b=e.target.closest('[data-bk],[data-bkf]');if(!b)return;
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='متأكد؟ دوس تاني';return}
+  if(b.dataset.bk!=null){const x=bkList()[+b.dataset.bk];if(x)bkUse(JSON.stringify({app:'calories',v:1,docs:JSON.parse(x.data)}))}
+  else{try{const r=await FSP().readFile({path:'backups/'+b.dataset.bkf,directory:'DATA',encoding:'utf8'});bkUse(r.data)}catch(x){$('bMsg').textContent='مقدرتش أقرا الملف.'}}});
+
 // يقفل اليوم لوحده عند نص الليل
 let lastDay=key(today());
 setInterval(()=>{const k=key(today());if(k!==lastDay){if(key(cur)===lastDay)cur=today();lastDay=k;unlocked={};wk=weekStart(today());mo=new Date(today().getFullYear(),today().getMonth(),1);renderAll()}},30000);
 
-docs=migrate(lsLoad());
+{const v0=+localStorage.getItem(SK)||1;docs=dbOpen();if(v0<SCHEMA&&Object.keys(docs).length)lsSave()}
 $('topDate').textContent=dl(today());
 {const h=new Date().getHours();$('iMeal').value=h<11?'b':h<17?'l':h<22?'d':'s'}
 fillList();
@@ -2399,6 +2434,8 @@ const h=location.hash.slice(1);go(['day','rep','disc','me',...Object.keys(GROUP)
 setStore('البيانات محفوظة على الجهاز ده بس لحد ما حسابك يتوصل.');
 loadFoods();
 obMaybe();
+setTimeout(()=>bkAuto().catch(()=>{}),2500);
+renderBk();
 
 (async()=>{
   try{

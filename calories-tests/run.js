@@ -443,6 +443,27 @@ test('المدرب: بيسأل لو الميعاد مش واضح، وبيرد ع
   await p.done();
 });
 
+// ===================== v13 =====================
+test('حماية البيانات: نسخة كاملة قبل الترقية، ومرة واحدة بس، والاسترجاع بيرجّع اللي اتغير', async () => {
+  const seed = { profile: PROFILE, weights: { list: [{ d: '2026-12-01', w: '94.5' }] }, 'd2026-12-20': { date: '2026-12-20', items: [{ id: 'a', kind: 'food', name: 'فول مدمس', amt: 200, unit: 'g', kcal: 220, meal: 'b' }], ex: [], base: 2200 } };
+  const p = await open({ ls: seed });
+  const st = await p.evaluate(() => ({ sch: localStorage.getItem('calories.schema'), b: JSON.parse(localStorage.getItem('calories.baks')), d: JSON.parse(localStorage.getItem('calories.v1')) }));
+  assert.equal(st.sch, '2'); assert.equal(st.b.length, 1); assert.equal(st.b[0].why, 'قبل تحديث البيانات');
+  assert.deepEqual(JSON.parse(st.b[0].data), seed, 'النسخة لازم تكون البيانات زي ما كانت بالظبط');
+  assert.equal(st.d.weights.list[0].w, 94.5); assert.equal(st.d['d2026-12-20'].items[0].kcal, 220);
+  await p.reload(); await p.tick(1500);
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('calories.baks')).length), 1, 'الترقية اتعملت مرتين');
+  // امسح صنف من اليوم ده وبعدين استرجع النسخة
+  await p.evaluate(() => { const D = JSON.parse(localStorage.getItem('calories.v1')); D['d2026-12-20'].items = []; localStorage.setItem('calories.v1', JSON.stringify(D)) });
+  await p.reload(); await p.tick(1500);
+  await p.click('nav [data-t=me]'); await p.tick(500);
+  await p.click('#bkL [data-bk="0"]'); await p.click('#bkL [data-bk="0"]'); await p.tick(500);
+  const d = await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1')));
+  assert.equal(d['d2026-12-20'].items.length, 1); assert.equal(d['d2026-12-20'].items[0].name, 'فول مدمس');
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('calories.baks'))[0].why), 'قبل الاسترجاع');
+  await p.done();
+});
+
 // ===================== كل الشاشات =====================
 test('كل التبويبات بتفتح من غير أخطاء', async () => {
   const p = await open({ ls: history() });
