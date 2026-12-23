@@ -519,6 +519,20 @@ button.sm{min-height:36px;padding:0 14px;font-size:14px;border-radius:99px;color
 #chQ{margin:4px 0 8px}
 .chIn{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:var(--bg)}.chIn input{flex:1;min-width:0}.chIn button{flex:none;padding-inline:18px}
 ol.steps{margin:6px 0 12px;padding-inline-start:20px;line-height:1.8}ol.steps a{color:var(--pri)}
+/* v13: الهدف الذكي والرسوم التفاعلية */
+.lcw{position:relative}.lc{display:block;touch-action:pan-y;font:11.5px inherit}.lc text{fill:var(--mut);font-family:inherit}
+.lc .gr{stroke:var(--line);stroke-width:1}.lc .gl{stroke:var(--good);stroke-dasharray:5 5}.lc .cur{stroke:var(--mut);stroke-dasharray:3 3}
+.lc .l{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}.lc .d{stroke-width:2;fill:var(--card)}
+.lc .k1{stroke:var(--pri)}.lc .k0{stroke:var(--mut);fill:var(--mut);opacity:.7}.lc .k2{stroke:var(--kc)}.lc .k3{stroke:#7C9CF5}.lc .k4{stroke:#E58AD6}
+.lc rect.b.k1{fill:var(--pri)}.lc rect.b.k2{fill:var(--kc)}.lc rect.b.k3{fill:#7C9CF5}.lc rect.b.k0{fill:var(--mut)}
+.lk{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin-top:4px}.lk i{display:inline-block;width:12px;height:4px;border-radius:2px;margin-inline-end:5px;vertical-align:middle;background:currentColor}
+.lk i.k1{background:var(--pri)}.lk i.k0{background:var(--mut)}.lk i.k2{background:var(--kc)}.lk i.k3{background:#7C9CF5}.lk i.k4{background:#E58AD6}
+.lctip{position:absolute;top:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12.5px;line-height:1.5;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.25);white-space:nowrap}
+.lctip b.k1{color:var(--pri)}.lctip b.k2{color:var(--kc)}.lctip b.k3{color:#7C9CF5}.lctip b.k4{color:#E58AD6}.lctip b.k0{color:var(--mut)}.lctip b{display:block;font-weight:600;height:auto;margin:0;font-size:12.5px;line-height:1.5}
+.ciN{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 8px}.ciN div{background:var(--soft);border-radius:14px;padding:10px;text-align:center}.ciN span{display:block;font-size:12px;color:var(--mut)}.ciN b{font-size:20px}.ciN b.pri{color:var(--pri)}.ciN small{display:block;font-size:11.5px;color:var(--mut)}
+.ci{border:1.5px solid color-mix(in srgb,var(--pri) 45%,transparent)}
+.wq .acts input{flex:1;min-width:0}
+.setrow label{display:flex;align-items:center;gap:10px;font-weight:600}.setrow input[type=checkbox]{width:22px;height:22px;min-height:0;min-width:22px;flex:none;padding:0;margin:0;accent-color:var(--pri)}
 </style>
 <script>
 // تفضيلات الجهاز بتتطبق قبل الرسم عشان الشاشة متنورش لحظة
@@ -539,7 +553,7 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 <button data-t="me" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>أنا</button>
 </div></nav>
 <main class="wrap">
-<div class="subnav" id="repSeg" hidden><button data-s="week">أسبوع</button><button data-s="rev">مراجعة</button><button data-s="month">شهر</button><button data-s="year">12 شهر</button><button data-s="cmp">قارن</button></div>
+<div class="subnav" id="repSeg" hidden><button data-s="week">أسبوع</button><button data-s="rev">مراجعة</button><button data-s="xp">الحرق</button><button data-s="month">شهر</button><button data-s="year">12 شهر</button><button data-s="cmp">قارن</button></div>
 <div class="subnav" id="discSeg" hidden><button data-s="rec">وصفات</button><button data-s="exr">تمارين</button><button data-s="lib">معلومات</button></div>
 <div class="rem" id="wRem" hidden><span id="wRemT"></span><button id="wRemB">سجل وزنك</button></div>
 
@@ -628,6 +642,8 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 <datalist id="foods"></datalist>
 </div>
 </div></div>
+<div class="card ci" id="ciCard" hidden><div class="h2r"><h2>🎯 مراجعة الهدف الأسبوعية</h2></div><div id="ciBody"></div>
+<div class="acts"><button type="button" class="pri" id="ciOk">طبّق</button><button type="button" class="ghost" id="ciNo">مش دلوقتي</button><button type="button" class="ghost" id="ciMore">التفاصيل</button></div></div>
 <div class="card" id="mealsBox"><div class="h2r"><h2>وجبات اليوم</h2><button type="button" class="ghost sm" id="mealsAdd" aria-label="أضف أكل أو شرب">+ أضف</button></div><div id="dItems"></div></div>
 <div class="card coach" id="coachCard"><div class="chd"><span class="cav" aria-hidden="true">🏃</span><div><b>المدرب</b><small id="coachSub"></small></div></div><ol class="ctl" id="coachTl" hidden></ol><div class="acts"><button type="button" class="pri" id="coachGo">كلّم المدرب</button></div></div>
 <div id="tips" aria-live="polite"></div>
@@ -685,6 +701,18 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 <div class="big"><div><span>أعلى يوم</span><b id="rvMax"></b><span id="rvMaxD"></span></div><div><span>أقل يوم</span><b id="rvMin"></b><span id="rvMinD"></span></div><div><span>البروتين من هدفك</span><b id="rvPro"></b><span id="rvProT"></span></div></div>
 <div class="card"><h2>يوم بيوم</h2><table class="ct" id="rvTbl"></table></div>
 <div class="card"><h2>ميعاد الوصول لهدفك</h2><p class="hint" style="margin:0;line-height:1.8;color:var(--ink)" id="rvEta"></p></div>
+</section>
+
+<section id="s-xp">
+<p class="sub">حرقك الحقيقي محسوب من أكلك المسجّل وتغيّر وزنك المتوسط، مش من المعادلة بس</p>
+<div class="big"><div><span>حرقك الفعلي/يوم</span><b class="out" id="xpEst"></b></div><div><span>بالمعادلة</span><b id="xpF"></b></div></div>
+<div class="big"><div><span>وزنك المتوسط</span><b id="xpTr"></b></div><div><span>تغيّره في أسبوع</span><b id="xpWk"></b></div></div>
+<div class="card"><h2>المراجعة الأسبوعية للهدف</h2><div id="xpCi"></div></div>
+<div class="card"><h2>الميزان والوزن المتوسط</h2><div id="xpWt"></div>
+<p class="hint">الميزان بيتغيّر كل يوم بالمية والملح والأكل. الوزن المتوسط بيشيل الدوشة دي وهو اللي بنحسب منه. اتوزن كل يوم أو يوم ويوم الصبح قبل الأكل.</p>
+<form id="xpWF" class="wq"><label for="xpW">وزن النهارده (<span class="wu">كجم</span>)</label><div class="acts" style="margin:0"><input id="xpW" type="number" inputmode="decimal" step="any"><button class="pri" type="submit">سجّل</button></div></form></div>
+<div class="card"><h2>الحرق مقابل أكلك (كل أسبوع)</h2><div id="xpExp"></div><p class="hint" id="xpQ"></p>
+<p class="hint">الطريقة: متوسط أكلك في الأيام اللي سجّلتها − (تغيّر الوزن المتوسط × 7700 سعر للكيلو) ÷ عدد الأيام، وبنمزجه بالمعادلة على قد ما البيانات كفاية. الأيام اللي مسجلتش فيها أكل مبتدخلش في الحسبة.</p></div>
 </section>
 
 <section id="s-cmp">
@@ -936,7 +964,7 @@ function mac(x){
 }
 const g=n=>(Math.round(n*10)/10).toLocaleString('en-US');
 const bmr=p=>10*p.w+6.25*p.h-5*p.age+(p.sex==='f'?-161:5);
-const baseNow=()=>Math.round(bmr(prof())*prof().act);
+const baseNow=()=>prof().smart?.base?Math.round(prof().smart.base):Math.round(bmr(prof())*prof().act);
 const day=k=>docs['d'+k];
 const dayIn=d=>(d?.items||[]).reduce((s,i)=>s+(+i.kcal||0),0);
 const baseOf=d=>!d||d.date>=key(today())?baseNow():(d.base??baseNow());
@@ -2053,7 +2081,7 @@ $('privX').addEventListener('click',()=>{$('privW').hidden=true;document.body.cl
 
 // ---- تبويبات ----
 const tabs=[...document.querySelectorAll('nav button')];
-const GROUP={week:'rep',rev:'rep',month:'rep',year:'rep',cmp:'rep',rec:'disc',exr:'disc',lib:'disc'},lastSub={rep:'week',disc:'rec'};
+const GROUP={week:'rep',rev:'rep',xp:'rep',month:'rep',year:'rep',cmp:'rep',rec:'disc',exr:'disc',lib:'disc'},lastSub={rep:'week',disc:'rec'};
 let curTab='day';
 function go(t){closeAdd(true);if(lastSub[t])t=lastSub[t];const gp=GROUP[t]||t;if(lastSub[gp])lastSub[gp]=t;curTab=t;
   tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===gp));
@@ -2127,7 +2155,7 @@ function renderTips(){const el=$('tips');if(+cur!==+today()){el.innerHTML='';ret
   if(left>=150&&d?.items?.length){const pLow=m.p<pl.P*.7;const R=RECIPES.map((r,idx)=>({r,idx,t:recTot(r)})).filter(o=>o.t.k<=left&&o.t.k>=left*.25).sort((a,b)=>pLow?b.t.p/b.t.k-a.t.p/a.t.k:b.t.k-a.t.k).slice(0,3);
     if(R.length)T.push(['good','🍽️','فاضلك '+fmt(left)+' سعر. وصفات مناسبة'+(pLow?' وفيها بروتين عالي':'')+':<div class="chips">'+R.map(o=>'<button type="button" data-rgo="'+o.idx+'">'+o.r.n+' <small>'+fmt(o.t.k)+'</small></button>').join('')+'</div>'])}
   el.innerHTML=T.map(([c,ic,t])=>'<div class="tip '+c+'"><i aria-hidden="true">'+ic+'</i><div>'+t+'</div></div>').join('')}
-function renderAll(){applyUI();renderCoach();renderRem();schedRem();setTimeout(shAfter,0);renderDay();markNew();renderStrip();renderQuick();renderAgain();renderStreak();renderWeek();renderMonth();renderYear();renderMe();renderWeights();renderWater();renderGoal();renderTpl();renderExd();renderTips();renderTrend();renderWMac();renderEta();if(curTab==='cmp')renderCmp();if(curTab==='rev')renderReview();if(curTab==='rec')renderRecipes();drawWt()}
+function renderAll(){applyUI();renderCoach();renderCi();renderRem();schedRem();setTimeout(shAfter,0);renderDay();markNew();renderStrip();renderQuick();renderAgain();renderStreak();renderWeek();renderMonth();renderYear();renderMe();renderWeights();renderWater();renderGoal();renderTpl();renderExd();renderTips();renderTrend();renderWMac();renderEta();if(curTab==='cmp')renderCmp();if(curTab==='rev')renderReview();if(curTab==='xp')renderXp();if(curTab==='rec')renderRecipes();drawWt()}
 
 // ---- v12: طريقة الطبخ لكل صنف (الجلد، الشوي، القلي، الدهن) ----
 // كل اختيار بيغيّر البروتين/الكارب/الدهون لكل 100 جرام بالنسبة للصنف زي ما هو في القايمة، والسعرات بتتحسب من الفرق (4 و4 و9)
@@ -2385,6 +2413,86 @@ addEventListener('popstate',()=>coClose(true));
 $('coachGo').addEventListener('click',coOpen);$('chX').addEventListener('click',()=>coClose());
 $('chF').addEventListener('submit',e=>{e.preventDefault();const t=$('chT').value.trim();if(!t)return;$('chT').value='';coSay(esc(t),'me');coReply(t)});
 $('chQ').addEventListener('click',e=>{const v=e.target.closest('[data-cq]')?.dataset.cq;if(!v)return;if(v[0]==='@'){coSay(esc(e.target.closest('button').textContent),'me');return coAct(v)}coSay(esc(v),'me');coReply(v)});
+
+
+// ---- v13: الهدف الذكي (زي MacroFactor): الوزن المتوسط، والحرق الفعلي من أكلك ووزنك، ومراجعة كل أسبوع ----
+const DAYMS=864e5;
+const baseF=()=>Math.round(bmr(prof())*prof().act);// الحرق بالمعادلة (من غير الهدف الذكي)
+// الوزن المتوسط: كل يوم بياخد 10% من الفرق بينه وبين الميزان، والأيام اللي من غير وزن بتتملى بخط بين الوزنتين
+function trendSeries(){const L=wlog().filter(x=>+x.w>0);if(!L.length)return[];const out=[],t1=today();let tr=+L[0].w,i=0;
+  for(let d=parse(L[0].d);d<=t1;d=addD(d,1)){const k=key(d);while(i<L.length-1&&L[i+1].d<=k)i++;
+    const a=L[i],b=L[i+1],ex=a.d===k;let sc=+a.w;if(b&&!ex){const n=(parse(b.d)-parse(a.d))/DAYMS,j=(d-parse(a.d))/DAYMS;sc=+a.w+(b.w-a.w)*j/n}
+    if(out.length)tr+=.1*(sc-tr);out.push({k,w:ex?+a.w:null,t:+tr.toFixed(2)})}
+  return out}
+// الحرق الفعلي التقديري لآخر N يوم: متوسط أكلك في الأيام المسجلة − (تغير الوزن المتوسط × 7700) ÷ الأيام،
+// ممزوج بالمعادلة على قد ثقتنا في البيانات (عدد الأيام المسجلة والوزنات)
+function smartEst(end,N){end=end||addD(today(),-1);N=N||21;const S=trendSeries(),M=new Map(S.map(x=>[x.k,x.t])),a=addD(end,-(N-1));
+  let kin=0,nl=0,ex=0;for(let i=0;i<N;i++){const d=day(key(addD(a,i)));if(d?.items?.length){kin+=dayIn(d);nl++}ex+=exSum(d)}
+  const ta=M.get(key(addD(a,-1)))??M.get(key(a)),tb=M.get(key(end)),wn=wlog().filter(x=>x.d>=key(a)&&x.d<=key(end)).length;
+  const avgEx=ex/N,formula=baseF()+avgEx,avgIn=nl?kin/nl:0;
+  const obs=nl&&ta!=null&&tb!=null?avgIn-(tb-ta)*7700/N:null;
+  const conf=obs==null?0:Math.min(1,nl/14)*Math.min(1,wn/4);
+  let est=obs==null?formula:conf*obs+(1-conf)*formula;const lim=Math.min(formula*1.3,Math.max(formula*.7,est));
+  return{est:Math.round(lim),clamped:Math.abs(lim-est)>1,obs:obs==null?null:Math.round(obs),formula:Math.round(formula),conf,nl,wn,N,avgIn:Math.round(avgIn),dT:ta!=null&&tb!=null?+(tb-ta).toFixed(2):null,avgEx:Math.round(avgEx),end:key(end)}}
+const smartOn=()=>!!prof().smart?.base;
+// اقتراح الأسبوع: الهدف الجديد = الحرق الفعلي − العجز، ومش أقل من الحد الآمن
+function ciRec(){const E=smartEst(),p=prof(),floor=p.sex==='f'?1200:1500,base=Math.round(E.est-E.avgEx);
+  return{E,base,newT:Math.max(floor,base-(p.def||0)),oldT:Math.max(floor,baseNow()-(p.def||0)),ok:E.conf>=.25}}
+const ciDue=()=>{const s=prof().smart;return !s?.chk||daysSince(s.chk)>=7};
+function ciApply(R,auto){const p={...prof()};p.smart={base:R.base,tdee:R.E.est,at:key(today()),chk:key(today()),conf:+R.E.conf.toFixed(2),hist:[...(p.smart?.hist||[]).slice(-25),{d:key(today()),base:R.base,est:R.E.est,conf:+R.E.conf.toFixed(2)}]};
+  docs.profile=p;save('profile');const k=key(today());if(day(k)){day(k).base=baseNow();save('d'+k)}
+  renderAll();toast((auto?'الهدف الذكي اتحدّث لوحده: ':'اتطبّق: ')+'هدفك '+fmt(R.newT)+' سعر في يوم من غير رياضة')}
+function ciSkip(){const p={...prof()};p.smart={...(p.smart||{}),chk:key(today())};docs.profile=p;save('profile');renderAll()}
+function ciHtml(R){const E=R.E,dw=E.dT==null?null:E.dT/E.N*7;
+  return '<div class="ciN"><div><span>حرقك الفعلي</span><b>'+fmt(E.est)+'</b></div><div><span>بالمعادلة</span><b>'+fmt(E.formula)+'</b></div><div><span>هدفك الجديد</span><b class="pri">'+fmt(R.newT)+'</b><small>بدل '+fmt(R.oldT)+'</small></div></div>'
+   +'<p class="hint">آخر '+E.N+' يوم: سجّلت أكلك '+E.nl+' يوم (متوسط '+fmt(E.avgIn)+' سعر)'+(dw!=null?'، ووزنك المتوسط '+(dw<=0?'نزل ':'زاد ')+g(Math.abs(dw))+' كجم في الأسبوع':'')+'. ثقتنا في الرقم: <b>'+Math.round(E.conf*100)+'%</b>'+(E.conf<1?' (كل ما تسجّل أكلك ووزنك أكتر يبقى أدق)':'')+'.'+(E.clamped?' الفرق عن المعادلة كبير، فوقفنا عند 30%؛ اتأكد إنك بتسجّل كل أكلك.':'')+'</p>'}
+function renderCi(){const R=ciRec(),show=+cur===+today()&&R.ok&&ciDue()&&!!docs.profile;
+  if(show&&UI.smartAuto&&smartOn()){ciApply(R,true);return}
+  $('ciCard').hidden=!show;if(!show)return;
+  $('ciBody').innerHTML=ciHtml(R)}
+$('ciCard').addEventListener('click',e=>{if(e.target.id==='ciOk')ciApply(ciRec());else if(e.target.id==='ciNo')ciSkip();else if(e.target.id==='ciMore')go('xp')});
+// صفحة «الحرق» في التقارير
+function renderXp(){const S=trendSeries(),R=ciRec(),E=R.E,p=prof(),last=S[S.length-1];
+  $('xpEst').textContent=fmt(E.est);$('xpF').textContent=fmt(E.formula);$('xpTr').textContent=last?wv(last.t).toFixed(1):'—';
+  const wk=S.length>7?(S[S.length-1].t-S[S.length-8].t):null;$('xpWk').textContent=wk==null?'—':(Math.abs(wk)<.005?'ثابت':(wk<0?'نزل ':'زاد ')+Math.abs(wv(wk)).toFixed(2));
+  $('xpCi').innerHTML=ciHtml(R)+(smartOn()?'<p class="hint">الهدف الذكي شغال من '+dl(parse(p.smart.at))+': حرقك اليومي '+fmt(p.smart.base)+' سعر + الرياضة اللي تسجّلها.</p>':'')
+    +'<div class="acts">'+(R.ok?'<button type="button" class="pri" id="xpOk">طبّق الهدف الجديد</button>':'<p class="hint">محتاج أسبوعين تسجيل أكل و4 وزنات على الأقل عشان نحسب حرقك الفعلي.</p>')+(smartOn()?'<button type="button" class="ghost" id="xpOff">رجّع لحساب المعادلة</button>':'')+'</div>'
+    +'<div class="setrow" style="margin-top:6px"><label><input type="checkbox" id="xpAuto"'+(UI.smartAuto?' checked':'')+'>طبّق الاقتراح كل أسبوع لوحده</label></div>';
+  const P=S.slice(-90);
+  lchart($('xpWt'),{S:[{p:P.filter(x=>x.w!=null).map(x=>[+parse(x.k),wv(x.w)]),c:'k0',dot:1,line:0,n:'الميزان'},{p:P.map(x=>[+parse(x.k),wv(x.t)]),c:'k1',n:'المتوسط'}],u:' '+wU(),d:1,empty:'سجّل وزنك مرتين على الأقل.'});
+  // الحرق التقديري كل أسبوع لآخر 12 أسبوع مقابل متوسط أكلك
+  const W=[];for(let i=11;i>=0;i--){const e=addD(today(),-1-i*7),x=smartEst(e,21);if(x.nl)W.push([+e,x.est,x.avgIn])}
+  lchart($('xpExp'),{S:[{p:W.map(x=>[x[0],x[1]]),c:'k1',dot:1,n:'الحرق'},{p:W.map(x=>[x[0],x[2]]),c:'k2',dot:1,n:'أكلك'}],u:' سعر',empty:'سجّل أكلك كام يوم الأول.'});
+  $('xpQ').textContent='بيانات آخر '+E.N+' يوم: '+E.nl+' يوم أكل متسجل، و'+E.wn+' وزنات.'}
+$('xpCi').addEventListener('click',e=>{if(e.target.id==='xpOk')ciApply(ciRec());else if(e.target.id==='xpOff'){const p={...prof()};p.smartOff={...(p.smart||{}),off:key(today())};delete p.smart;docs.profile=p;save('profile');const k=key(today());if(day(k)){day(k).base=baseNow();save('d'+k)}renderAll();toast('رجعنا لحساب المعادلة')}});
+$('xpCi').addEventListener('change',e=>{if(e.target.id==='xpAuto'){UI.smartAuto=e.target.checked;saveUI()}});
+// وزن سريع: نفس طريقة «أنا ← احفظ»
+function wQuick(kg){kg=+kg;if(!(kg>20&&kg<400))return false;const k=key(today()),p={...prof(),w:kg};docs.profile=p;save('profile');
+  docs.weights={list:[...wlog().filter(x=>x.d!==k),{d:k,w:kg}]};save('weights');if(day(k)){day(k).base=baseNow();save('d'+k)}renderAll();return true}
+$('xpWF').addEventListener('submit',e=>{e.preventDefault();if(wQuick(wIn(+$('xpW').value,0))){$('xpW').value='';toast('اتسجل وزن النهارده')}else bad($('xpW'),'اكتب وزنك')});
+
+// رسم خطوط تفاعلي: دوس أو اسحب على الرسمة تشوف القيمة
+function lchart(el,o){const W=el.clientWidth||340,H=o.H||190,pl=8,pt=12,pb=24,S=o.S.filter(s=>s.p.length);let pr=44;
+  if(!S.length||S.every(s=>s.p.length<2)&&!o.bars){el.innerHTML='<p class="hint">'+(o.empty||'مفيش بيانات كفاية.')+'</p>';return}
+  const xs=S.flatMap(s=>s.p.map(x=>x[0])),vs=S.flatMap(s=>s.p.map(x=>x[1])).concat(o.g!=null?[o.g]:[]);let x0=Math.min(...xs),x1=Math.max(...xs);if(x1===x0)x1=x0+1;
+  let lo=Math.min(...vs),hi=Math.max(...vs);const pad=(hi-lo)*.12||1;lo-=pad;hi+=pad;if(o.zero)lo=Math.min(0,lo);
+  const fv=v=>o.d?(+v).toFixed(o.d):fmt(v);pr=12+7*Math.max(...[hi,lo].map(v=>fv(v).length));const X=t=>pr+(W-pl-pr)*(t-x0)/(x1-x0),Y=v=>pt+(H-pt-pb)*(hi-v)/(hi-lo),dd=t=>{const d=new Date(t);return d.getDate()+' '+MN[d.getMonth()]};
+  let h='<svg width="'+W+'" height="'+H+'" class="lc" direction="ltr" role="img" aria-label="'+esc(S.map(s=>s.n).join(' و'))+'">';
+  [hi-pad,(hi+lo)/2,lo+pad].forEach(v=>{h+='<line class="gr" x1="'+pr+'" x2="'+(W-pl)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text x="'+(pr-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+fv(v)+'</text>'});
+  if(o.g!=null)h+='<line class="gl" x1="'+pr+'" x2="'+(W-pl)+'" y1="'+Y(o.g)+'" y2="'+Y(o.g)+'"/>';
+  for(const s of S){if(o.bars&&s.bar){const bw=Math.max(3,(W-pl-pr)/Math.max(8,s.p.length)*.6);h+=s.p.map(x=>'<rect class="b '+s.c+'" x="'+(X(x[0])-bw/2)+'" y="'+Math.min(Y(x[1]),Y(Math.max(lo,0)))+'" width="'+bw+'" height="'+Math.abs(Y(Math.max(lo,0))-Y(x[1]))+'" rx="2"/>').join('');continue}
+    if(s.line!==0&&s.p.length>1)h+='<path class="l '+s.c+'" d="'+s.p.map((x,i)=>(i?'L':'M')+X(x[0]).toFixed(1)+' '+Y(x[1]).toFixed(1)).join('')+'"/>';
+    if(s.dot)h+=s.p.map(x=>'<circle class="d '+s.c+'" cx="'+X(x[0]).toFixed(1)+'" cy="'+Y(x[1]).toFixed(1)+'" r="3"/>').join('')}
+  h+='<text x="'+pr+'" y="'+(H-6)+'">'+dd(x0)+'</text><text x="'+(W-pl)+'" y="'+(H-6)+'" text-anchor="end">'+dd(x1)+'</text><line class="cur" x1="0" x2="0" y1="'+pt+'" y2="'+(H-pb)+'" hidden/></svg>';
+  h+='<div class="lk">'+S.map(s=>'<span><i class="'+s.c+'"></i>'+esc(s.n)+'</span>').join('')+'</div><div class="lctip" hidden></div>';
+  el.innerHTML=h;el.classList.add('lcw');
+  const sv=el.querySelector('svg'),cl=sv.querySelector('.cur'),tp=el.querySelector('.lctip');
+  const show=ev=>{const r=sv.getBoundingClientRect(),t=x0+(ev.clientX-r.left-pr)/(W-pl-pr)*(x1-x0);let best=null;
+    for(const s of S)for(const x of s.p){const dx=Math.abs(x[0]-t);if(!best||dx<best.dx-1)best={dx,t:x[0]}}
+    if(!best)return;const vals=S.map(s=>{const x=s.p.find(y=>y[0]===best.t);return x?'<b style="color:'+({k1:'var(--pri)',k2:'var(--kc)',k3:'#7C9CF5',k4:'#E58AD6',k0:'var(--mut)'}[s.c]||'inherit')+'">'+esc(s.n)+': '+fv(x[1])+(o.u||'')+'</b>':''}).filter(Boolean);
+    const cx=X(best.t);cl.setAttribute('x1',cx);cl.setAttribute('x2',cx);cl.hidden=false;tp.hidden=false;tp.innerHTML=dd(best.t)+vals.join('');
+    tp.style.left=Math.min(W-tp.offsetWidth-4,Math.max(4,cx-tp.offsetWidth/2))+'px'};
+  sv.addEventListener('pointerdown',show);sv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='mouse')show(e)});sv.addEventListener('pointerleave',()=>{cl.hidden=true;tp.hidden=true})}
 
 
 // ---- v13: حماية البيانات: نسخ تلقائية قبل أي ترقية + ترقيات بتضيف بس ومبتمسحش ----

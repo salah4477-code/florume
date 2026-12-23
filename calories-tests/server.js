@@ -12,7 +12,7 @@ function start(root, opts = {}) {
       let b = fs.readFileSync(f);
       if (f.endsWith('.html')) {
         const h = b.toString(); if (u === '/index.html' && !h.includes(HOOK_AT)) throw new Error('مكان خطاف الاختبار اتغير في index.html');
-        b = Buffer.from(h.replace(HOOK_AT, '<script>\n{\nwindow.__dbg=()=>({FOOD,DRINK,PIECE,CATOF,CATS,FOODSRC});const $=s=>'));
+        b = Buffer.from(h.replace(HOOK_AT, '<script>\n{\nwindow.__dbg=()=>({FOOD,DRINK,PIECE,CATOF,CATS,FOODSRC,prof});const $=s=>'));
       }
       s.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); s.end(b);
     }).listen(0, () => res({ url: 'http://localhost:' + srv.address().port + '/', close: () => srv.close() }));

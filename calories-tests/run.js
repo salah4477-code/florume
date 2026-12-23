@@ -464,6 +464,55 @@ test('حماية البيانات: نسخة كاملة قبل الترقية، �
   await p.done();
 });
 
+function smartData(intake = 2000) {
+  const ls = { profile: { ...PROFILE }, weights: { list: [] } };
+  for (let i = 28; i >= 0; i--) {
+    const d = new Date(Date.UTC(2026, 11, 21 - i)), k = K(d);
+    ls.weights.list.push({ d: k, w: +(93 + 1.2 * i / 28 + [0.3, -0.2, 0.1, -0.3, 0.2, 0, -0.1][i % 7]).toFixed(1) });
+    if (i > 0) ls['d' + k] = { date: k, items: [{ id: 'x' + i, kind: 'food', name: 'رز', amt: 100, unit: 'g', kcal: intake + (i % 3 - 1) * 100, meal: 'l' }], ex: [], base: 2200 };
+  }
+  ls.profile.w = 93; return ls;
+}
+test('الهدف الذكي: الحرق الفعلي من الأكل والوزن، والاقتراح مبيتطبقش غير بموافقتك', async () => {
+  const p = await open({ ls: smartData() });
+  const E = await p.evaluate(() => smartEst());
+  // أكل 2000 ووزن متوسط بينزل ≈ 0.3 كجم/أسبوع ⇒ حرق أعلى من الأكل
+  assert.equal(E.nl, 21); assert.equal(E.wn, 21); assert.equal(E.conf, 1); assert.equal(E.avgIn, 2000);
+  assert.ok(E.dT < -0.5 && E.dT > -1.5, 'تغيّر الوزن المتوسط ' + E.dT);
+  assert.equal(E.est, Math.round(2000 - E.dT * 7700 / 21));
+  const before = await p.evaluate(() => plan(null).T);
+  assert.ok(await p.isVisible('#ciCard'), 'كارت المراجعة مش ظاهر');
+  assert.match(txt(await p.textContent('#ciCard')), new RegExp('حرقك الفعلي' + E.est.toLocaleString('en-US')));
+  // لسه متطبقش: الهدف زي ما هو
+  assert.equal(await p.evaluate(() => __dbg().prof().smart), undefined);
+  await p.click('#ciOk'); await p.tick();
+  const sm = await p.evaluate(() => __dbg().prof().smart);
+  assert.equal(sm.base, E.est); assert.equal(sm.at, '2026-12-21');
+  assert.equal(await p.evaluate(() => plan(null).T), Math.max(1500, E.est - 500)); assert.notEqual(before, E.est - 500);
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1'))['d2026-12-20'].base), 2200, 'الأيام اللي فاتت لازم متتغيرش');
+  assert.ok(await p.isHidden('#ciCard'));
+  // صفحة الحرق والرجوع للمعادلة
+  await p.click('nav [data-t=rep]'); await p.click('#repSeg [data-s=xp]'); await p.tick(500);
+  assert.equal(txt(await p.textContent('#xpEst')), E.est.toLocaleString('en-US'));
+  assert.equal(await p.$$eval('#xpWt circle', a => a.length) > 20, true);
+  await p.click('#xpOff'); await p.tick();
+  assert.equal(await p.evaluate(() => __dbg().prof().smart), undefined); assert.equal(await p.evaluate(() => plan(null).T), before);
+  await p.fill('#xpW', '92.6'); await p.click('#xpWF button'); await p.tick();
+  assert.equal(await p.evaluate(() => trendSeries().slice(-1)[0].w), 92.6);
+  await p.done();
+});
+
+test('الهدف الذكي: من غير بيانات كفاية مفيش اقتراح، والتطبيق التلقائي لو مفعّل', async () => {
+  let p = await open({ ls: { profile: PROFILE, weights: { list: [{ d: '2026-12-20', w: 93 }] } } });
+  assert.ok(await p.isHidden('#ciCard')); assert.equal(await p.evaluate(() => ciRec().ok), false);
+  await p.done();
+  p = await open({ ls: (() => { const d = smartData(); d.profile.smart = { base: 2100, at: '2026-12-10', chk: '2026-12-10' }; return d })(), ui: { ob: 1, smartAuto: true } });
+  const sm = await p.evaluate(() => __dbg().prof().smart);
+  assert.equal(sm.chk, '2026-12-21'); assert.notEqual(sm.base, 2100);
+  assert.match(txt(await p.textContent('#toastT')), /الهدف الذكي اتحدّث لوحده/);
+  await p.done();
+});
+
 // ===================== كل الشاشات =====================
 test('كل التبويبات بتفتح من غير أخطاء', async () => {
   const p = await open({ ls: history() });
