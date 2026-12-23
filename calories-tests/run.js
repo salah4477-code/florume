@@ -198,7 +198,10 @@ const nativeMock = cfg => {
     checkAuthorization: async () => ({ readAuthorized: [], readDenied: ['steps', 'weight'] }),
     requestAuthorization: async o => ({ readAuthorized: o.read, readDenied: [] }),
     queryAggregated: async () => ({ samples: [{ value: 8432 }] }),
-    readSamples: async () => ({ samples: [{ value: 91.4, unit: 'kilogram', startDate: '2026-12-20T07:10:00Z', endDate: '2026-12-20T07:10:00Z' }] }),
+    readSamples: async o => o.dataType === 'sleep' ? (window.__rs = o, { samples: [
+      { dataType: 'sleep', value: 60, startDate: '2026-12-19T22:00:00', endDate: '2026-12-19T23:00:00' },
+      { dataType: 'sleep', value: 470, startDate: '2026-12-20T23:40:00', endDate: '2026-12-21T07:30:00', stages: [{ stage: 'light', durationMinutes: 250 }, { stage: 'deep', durationMinutes: 95 }, { stage: 'rem', durationMinutes: 85 }, { stage: 'awake', durationMinutes: 40 }] }] })
+      : ({ samples: [{ value: 91.4, unit: 'kilogram', startDate: '2026-12-20T07:10:00Z', endDate: '2026-12-20T07:10:00Z' }] }),
     openHealthConnectSettings: async () => {}
   };
   window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { LocalNotifications: LN, BarcodeScanner: BS, Health: H } };
@@ -625,6 +628,40 @@ test('تمرين الحديد: احفظ روتين، والإلغاء بيحتا
   await p.click('#gymX'); await p.tick(); assert.ok(await p.isVisible('#gymNow'), 'أول دوسة متلغيش');
   await p.click('#gymX'); await p.tick(); assert.ok(await p.isVisible('#gymIdle'));
   assert.match(txt(await p.textContent('#gymRt')), /^رجلي/);
+  await p.done();
+});
+
+test('النوم والراحة: تسجيل بإيدك، الجودة، يوم راحة، ومتوسط الأسبوع', async () => {
+  const ls = { profile: PROFILE };
+  for (let i = 1; i <= 6; i++) { const k = K(new Date(Date.UTC(2026, 11, 21 - i))); ls['d' + k] = { date: k, items: [], ex: [{ id: 'e' + i, name: 'جري', min: 40, kcal: 400 }], sl: { min: 360, src: 'm' } } }
+  const p = await open({ ls });
+  assert.ok(await p.isHidden('#hcSlW'), 'زرار Health Connect للأندرويد بس');
+  await p.fill('#slH', '7'); await p.fill('#slM', '30'); await p.click('#slSv'); await p.tick();
+  let d = await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1'))['d2026-12-21']);
+  assert.deepEqual(d.sl, { min: 450, src: 'm' });
+  await p.click('#slQ [data-q="4"]'); await p.tick();
+  d = await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1'))['d2026-12-21']); assert.equal(d.sl.q, 4);
+  assert.equal(await p.$$eval('#slQ [aria-pressed=true]', a => a.length), 4);
+  const t = txt(await p.textContent('#slOut'));
+  assert.match(t, /نمت 7 س و30 د/); assert.match(t, /متوسط آخر 7 ليالي: 6 س و13 د/); assert.match(t, /أقل من 7 ساعات/);
+  assert.match(t, /اتمرنت 6 أيام ورا بعض/);
+  await p.click('#slRest'); await p.tick();
+  d = await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1'))['d2026-12-21']); assert.equal(d.rest, true);
+  assert.match(txt(await p.textContent('#slOut')), /يوم الراحة/);
+  await p.fill('#slH', '20'); await p.fill('#slM', ''); await p.click('#slSv'); await p.tick();
+  assert.equal(await p.getAttribute('#slH', 'aria-invalid'), 'true');
+  await p.done();
+});
+
+test('النوم من Health Connect: النوم الفعلي من المراحل من غير الصحيان', async () => {
+  const p = await open({ ls: { profile: PROFILE }, native: nativeMock });
+  assert.ok(await p.isVisible('#hcSl'));
+  await p.click('#hcSl'); await p.tick(); await p.waitForTimeout(100); await p.tick();
+  const sl = await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1'))['d2026-12-21'].sl);
+  // الجلسة اللي خلصت 19 ديسمبر برّه الليلة؛ والصحيان (40 د) مش محسوب
+  assert.equal(sl.min, 430); assert.equal(sl.deep, 95); assert.equal(sl.rem, 85); assert.equal(sl.src, 'hc');
+  assert.match(txt(await p.textContent('#hcSlMsg')), /اتسجل: 7 س و10 د نوم/);
+  assert.equal(await p.evaluate(() => __rs.dataType), 'sleep');
   await p.done();
 });
 
