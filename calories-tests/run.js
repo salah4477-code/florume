@@ -204,10 +204,18 @@ const nativeMock = cfg => {
     isAvailable: async () => ({ available: true, platform: 'android' }),
     checkAuthorization: async () => ({ readAuthorized: [], readDenied: ['steps', 'weight'] }),
     requestAuthorization: async o => ({ readAuthorized: o.read, readDenied: [] }),
-    queryAggregated: async () => ({ samples: [{ value: 8432 }] }),
+    queryAggregated: async o => o.dataType === 'heartRate' ? ({ samples: [{ value: 72, values: { average: 72.4, min: 55, max: 140 } }] })
+      : o.dataType === 'calories' ? ({ samples: [{ value: 520 }] }) : ({ samples: [{ value: 8432 }] }),
+    queryWorkouts: async () => ({ workouts: [
+      { workoutType: 'running', duration: 1800, startDate: '2026-12-21T07:00:00', endDate: '2026-12-21T07:30:00', platformId: 'run1', totalEnergyBurned: 330 },
+      { workoutType: 'strengthTraining', duration: 3600, startDate: '2026-12-21T10:00:00', endDate: '2026-12-21T11:00:00', platformId: 'gym1' },
+      { workoutType: 'walking', duration: 180, startDate: '2026-12-21T12:00:00', endDate: '2026-12-21T12:03:00', platformId: 'w1' }] }),
     readSamples: async o => o.dataType === 'sleep' ? (window.__rs = o, { samples: [
       { dataType: 'sleep', value: 60, startDate: '2026-12-19T22:00:00', endDate: '2026-12-19T23:00:00' },
       { dataType: 'sleep', value: 470, startDate: '2026-12-20T23:40:00', endDate: '2026-12-21T07:30:00', stages: [{ stage: 'light', durationMinutes: 250 }, { stage: 'deep', durationMinutes: 95 }, { stage: 'rem', durationMinutes: 85 }, { stage: 'awake', durationMinutes: 40 }] }] })
+      : o.dataType === 'restingHeartRate' ? ({ samples: [{ value: 58, startDate: '2026-12-21T06:00:00' }] })
+      : o.dataType === 'oxygenSaturation' ? ({ samples: [97, 95, 88].map(v => ({ value: v, startDate: '2026-12-21T03:00:00' })) })
+      : o.dataType === 'bodyFat' ? ({ samples: [{ value: 22.46, startDate: '2026-12-20T07:10:00' }] })
       : ({ samples: [{ value: 91.4, unit: 'kilogram', startDate: '2026-12-20T07:10:00Z', endDate: '2026-12-20T07:10:00Z' }] }),
     openHealthConnectSettings: async () => {}
   };
@@ -669,6 +677,50 @@ test('النوم من Health Connect: النوم الفعلي من المراح�
   assert.equal(sl.min, 430); assert.equal(sl.deep, 95); assert.equal(sl.rem, 85); assert.equal(sl.src, 'hc');
   assert.match(txt(await p.textContent('#hcSlMsg')), /اتسجل: 7 س و10 د نوم/);
   assert.equal(await p.evaluate(() => __rs.dataType), 'sleep');
+  await p.done();
+});
+
+test('زامن مع الساعة: كل البيانات بزرار واحد، من غير تكرار ولا حساب مرتين', async () => {
+  const gym = { log: [{ id: 'g1', d: '2026-12-21', start: +new Date('2026-12-21T10:05:00'), end: +new Date('2026-12-21T11:00:00'), name: 'دفع', ex: [] }], rt: [] };
+  const p = await open({ ls: { profile: { ...PROFILE, w: 80 }, train: gym }, native: nativeMock });
+  assert.ok(await p.isVisible('#wSync'));
+  const sync = async () => { await p.click('#wSync'); await p.tick(); await p.waitForTimeout(150); await p.tick(); };
+  await sync();
+  const D = async () => (await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1'))))['d2026-12-21'];
+  let d = await D();
+  // الجري: (9.8-1)×80×30/60 = 352، والحديد متسجل من صفحة الحديد فمتكررش، والمشي 3 دقايق اتساب
+  const run = d.ex.filter(e => e.hc === 'hc:run1'); assert.equal(run.length, 1); assert.equal(run[0].kcal, 352); assert.equal(run[0].min, 30);
+  assert.ok(!d.ex.some(e => e.hc === 'hc:gym1' || e.hc === 'hc:w1'));
+  // الخطوات: 8432 − خطوات الجري (160×30) = 3632، ناقص 2500 أساسي = 1132 خطوة ≈ 11.32 د × 2 MET × 80 /60 = 30
+  const st = d.ex.find(e => e.hc === 'steps'); assert.equal(st.steps, 8432); assert.equal(st.kcal, 30); assert.equal(st.stx, 4800);
+  assert.equal(d.sl.min, 430);
+  assert.deepEqual({ hr: d.watch.hr, hrMin: d.watch.hrMin, hrMax: d.watch.hrMax, rhr: d.watch.rhr, act: d.watch.act, spo2: d.watch.spo2, spo2Min: d.watch.spo2Min }, { hr: 72, hrMin: 55, hrMax: 140, rhr: 58, act: 520, spo2: 93, spo2Min: 88 });
+  const all = await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1')));
+  assert.equal(all.body.list.find(x => x.d === '2026-12-20').bf, 22.5);
+  assert.ok(all.weights.list.some(x => x.d === '2026-12-21' && x.w === 91.4));
+  const t = txt(await p.textContent('#watchBox'));
+  assert.match(t, /اتزامن: 1 تمرين، 8,432 خطوة، نوم 7 س و10 د، النبض، نبض الراحة، السعرات النشطة، الأكسجين، الوزن 91\.4 كجم، الدهون \u206622\.5%\u2069\./);
+  assert.match(t, /نبض الراحة58/); assert.match(t, /الأكسجين\u206693%\u2069أقل قراية \u206688%\u2069/); assert.match(t, /الأكسجين نزل لـ\u206688%\u2069/); assert.match(t, /متوسط النبض72من 55 لـ140/);
+  // مزامنة تانية: مفيش تكرار
+  await sync(); d = await D();
+  assert.equal(d.ex.filter(e => e.hc === 'hc:run1').length, 1); assert.equal(d.ex.filter(e => e.hc === 'steps').length, 1);
+  // مسحت الجري: ميرجعش في المزامنة الجاية
+  const id = d.ex.find(e => e.hc === 'hc:run1').id;
+  await p.click('#dEx [data-dex="' + id + '"]'); await p.click('#dEx [data-dex="' + id + '"]'); await p.tick();
+  await sync(); d = await D();
+  assert.ok(!d.ex.some(e => e.hc === 'hc:run1')); assert.deepEqual(d.wskip, ['hc:run1']);
+  await p.done();
+});
+
+test('زامن مع الساعة: نبض الراحة أعلى من المعتاد بيطلّع تنبيه، واليوم المقفول ميتزامنش', async () => {
+  const ls = { profile: { ...PROFILE, w: 80 } };
+  for (let i = 1; i <= 7; i++) { const k = '2026-12-' + String(21 - i).padStart(2, '0'); ls['d' + k] = { date: k, items: [], ex: [], base: 2000, watch: { rhr: 52 } }; }
+  const p = await open({ ls, native: nativeMock });
+  await p.click('#wSync'); await p.tick(); await p.waitForTimeout(150); await p.tick();
+  assert.match(txt(await p.textContent('#wNote')), /نبض الراحة أعلى من متوسطك \(52\) بـ6/);
+  await p.click('#dPrev'); await p.tick();
+  await p.click('#wSync'); await p.tick();
+  assert.match(txt(await p.textContent('#wMsg')), /اليوم ده مقفول/);
   await p.done();
 });
 

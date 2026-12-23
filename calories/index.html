@@ -540,6 +540,7 @@ ol.steps{margin:6px 0 12px;padding-inline-start:20px;line-height:1.8}ol.steps a{
 .gbar2{display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:12px;padding:12px 16px;border-radius:16px;background:color-mix(in srgb,var(--pri) 16%,var(--card));border:1px solid color-mix(in srgb,var(--pri) 40%,transparent);color:var(--ink);font-weight:600}
 .restb{position:fixed;inset-inline:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:40;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35);overflow:hidden}
 .subnav{scrollbar-width:none;scroll-behavior:smooth}.subnav::-webkit-scrollbar{display:none}.subnav button{flex:1 0 auto;padding-inline:12px}
+.wtl{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}.wtl:empty{display:none}.wtl>div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:9px 11px;display:flex;flex-direction:column;gap:2px}.wtl span{font-size:12.5px;color:var(--mut)}.wtl b{font-size:19px}.wtl small{font-size:11.5px;color:var(--mut)}
 .restb[hidden],.gbar2[hidden],#aiF[hidden],#aiChips[hidden],#bdHipW[hidden],#gymNow[hidden],#gymIdle[hidden]{display:none}
 .restb>i{position:absolute;inset-inline-start:0;top:0;bottom:0;background:color-mix(in srgb,var(--pri) 18%,transparent);transition:width 1s linear;z-index:-1}.restb span{flex:1;font-weight:600}.restb b{font-size:20px;font-variant-numeric:tabular-nums}.restb button{min-height:38px;padding:0 10px}
 .slr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}.slr>span{font-size:14.5px;color:var(--mut)}.slr input{width:64px;min-height:42px;text-align:center;padding:0 4px}.slr .sm{margin-inline-start:auto}
@@ -670,6 +671,10 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 <div class="card coach" id="coachCard"><div class="chd"><span class="cav" aria-hidden="true">🏃</span><div><b>المدرب</b><small id="coachSub"></small></div></div><ol class="ctl" id="coachTl" hidden></ol><div class="acts"><button type="button" class="pri" id="coachGo">كلّم المدرب</button></div></div>
 <div id="tips" aria-live="polite"></div>
 <div class="card" id="waterBox"><h2>المية</h2><div class="cups" id="cups"></div><div class="wrow"><button class="ib" id="wMinus" aria-label="شيل كوباية">−</button><button class="ib" id="wPlus" aria-label="زود كوباية">+</button><span class="hint" style="margin:0" id="wTxt"></span><span class="wgoal">الهدف<button class="ib" id="wgM" aria-label="قلل هدف المية">−</button><b id="wgV"></b><button class="ib" id="wgP" aria-label="زود هدف المية">+</button></span></div></div>
+<div class="card" id="watchBox" hidden><h2>الساعة والصحة</h2>
+<div class="hc" style="margin:0"><button type="button" class="ghost" id="wSync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l1-4h4l1 4M9 18l1 4h4l1-4M12 10v2l1.5 1"/></svg>زامن مع الساعة</button><div class="hint" id="wMsg" aria-live="polite">بيجيب لليوم المفتوح: الخطوات، النوم، النبض، الأكسجين، التمارين، الوزن ونسبة الدهون من Health Connect (Mi Fitness أو أي ساعة بتبعت له).</div></div>
+<div class="wtl" id="wTiles"></div><p class="hint" id="wNote" style="margin:8px 0 0"></p><p class="hint" id="wLast" style="margin:4px 0 0;font-size:12px"></p>
+</div>
 <div class="card" id="sleepBox"><h2>النوم والراحة</h2>
 <div class="slr"><span>نمت امبارح</span><input id="slH" type="number" inputmode="numeric" min="0" max="16" aria-label="ساعات النوم"><span>ساعة</span><input id="slM" type="number" inputmode="numeric" min="0" max="59" step="5" aria-label="دقايق النوم"><span>دقيقة</span><button type="button" class="ghost sm" id="slSv">سجّل</button></div>
 <div class="slr"><span>نومك كان</span><div class="stars" id="slQ"><button type="button" data-q="1" aria-label="وحش">★</button><button type="button" data-q="2" aria-label="مش أحسن حاجة">★</button><button type="button" data-q="3" aria-label="عادي">★</button><button type="button" data-q="4" aria-label="كويس">★</button><button type="button" data-q="5" aria-label="ممتاز">★</button></div><button type="button" class="ghost sm" id="slRest" aria-pressed="false">النهارده يوم راحة</button></div>
@@ -1306,8 +1311,10 @@ function toast(msg,undo){
   $('toastT').textContent=msg;$('toastU').hidden=!undo;$('toastU').onclick=()=>{undo();$('toast').hidden=true};
   $('toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>$('toast').hidden=true,5000);
 }
-function delWith(f,id,what){const k=key(cur),d=day(k),before=d[f],x=before.find(y=>y.id===id);d[f]=before.filter(y=>y.id!==id);save('d'+k);renderAll();
-  toast('اتمسح: '+x.name,()=>{const dd=day(k);dd[f]=before;save('d'+k);renderAll()})}
+function delWith(f,id,what){const k=key(cur),d=day(k),before=d[f],x=before.find(y=>y.id===id);d[f]=before.filter(y=>y.id!==id);
+  const sk=x?.hc&&x.hc!=='steps'?x.hc:null;if(sk)d.wskip=[...(d.wskip||[]),sk];// تمرين الساعة اللي اتمسح ميرجعش في المزامنة الجاية
+  save('d'+k);renderAll();
+  toast('اتمسح: '+x.name,()=>{const dd=day(k);dd[f]=before;if(sk)dd.wskip=(dd.wskip||[]).filter(z=>z!==sk);save('d'+k);renderAll()})}
 $('dItems').addEventListener('click',e=>{const id=e.target.closest('[data-del]')?.dataset.del;if(id)delWith('items',id)});
 $('dEx').addEventListener('click',e=>{const id=e.target.closest('[data-dex]')?.dataset.dex;if(id)delWith('ex',id)});
 // أصناف أكلتها قبل كده
@@ -2267,7 +2274,7 @@ function renderTips(){const el=$('tips');if(+cur!==+today()){el.innerHTML='';ret
   if(left>=150&&d?.items?.length){const pLow=m.p<pl.P*.7;const R=RECIPES.map((r,idx)=>({r,idx,t:recTot(r)})).filter(o=>o.t.k<=left&&o.t.k>=left*.25).sort((a,b)=>pLow?b.t.p/b.t.k-a.t.p/a.t.k:b.t.k-a.t.k).slice(0,3);
     if(R.length)T.push(['good','🍽️','فاضلك '+fmt(left)+' سعر. وصفات مناسبة'+(pLow?' وفيها بروتين عالي':'')+':<div class="chips">'+R.map(o=>'<button type="button" data-rgo="'+o.idx+'">'+o.r.n+' <small>'+fmt(o.t.k)+'</small></button>').join('')+'</div>'])}
   el.innerHTML=T.map(([c,ic,t])=>'<div class="tip '+c+'"><i aria-hidden="true">'+ic+'</i><div>'+t+'</div></div>').join('')}
-function renderAll(){applyUI();renderCoach();renderCi();renderGymBar();if(curTab==='gym')renderGym();renderRem();schedRem();setTimeout(shAfter,0);renderDay();markNew();renderStrip();renderQuick();renderAgain();renderStreak();renderWeek();renderMonth();renderYear();renderSleep();renderFib();renderMe();renderWeights();if(curTab==='me')renderBody();renderWater();renderGoal();renderTpl();renderExd();renderTips();renderTrend();renderWMac();renderEta();if(curTab==='cmp')renderCmp();if(curTab==='rev')renderReview();if(curTab==='xp')renderXp();if(curTab==='prog'){renderProg();renderAiBox()}if(curTab==='rec')renderRecipes();drawWt()}
+function renderAll(){applyUI();renderCoach();renderCi();renderGymBar();if(curTab==='gym')renderGym();renderRem();schedRem();setTimeout(shAfter,0);renderDay();markNew();renderStrip();renderQuick();renderAgain();renderStreak();renderWeek();renderMonth();renderYear();renderSleep();renderWatch();renderFib();renderMe();renderWeights();if(curTab==='me')renderBody();renderWater();renderGoal();renderTpl();renderExd();renderTips();renderTrend();renderWMac();renderEta();if(curTab==='cmp')renderCmp();if(curTab==='rev')renderReview();if(curTab==='xp')renderXp();if(curTab==='prog'){renderProg();renderAiBox()}if(curTab==='rec')renderRecipes();drawWt()}
 
 // ---- v12: طريقة الطبخ لكل صنف (الجلد، الشوي، القلي، الدهن) ----
 // كل اختيار بيغيّر البروتين/الكارب/الدهون لكل 100 جرام بالنسبة للصنف زي ما هو في القايمة، والسعرات بتتحسب من الفرق (4 و4 و9)
@@ -2841,16 +2848,19 @@ async function hcSleep(){const H=HC();if(!H)return;const btn=$('hcSl'),msg=h=>{$
   try{const av=await H.isAvailable().catch(()=>null);
     if(!av?.available){msg('Health Connect مش متسطّب على الموبايل أو محتاج تحديث. <button type="button" class="ghost" data-hc="store">نزّله من Google Play</button>');return}
     if(!(await hcAuth(H,'sleep'))){msg('محتاج إذن «قراءة النوم». <button type="button" class="ghost" data-hc="settings">افتح إعدادات Health Connect</button>');return}
-    const a=new Date(cur);a.setDate(a.getDate()-1);a.setHours(18,0,0,0);const b=new Date(cur);b.setHours(18,0,0,0);
-    const r=await H.readSamples({dataType:'sleep',startDate:new Date(+a-12*36e5).toISOString(),endDate:b.toISOString(),limit:20,ascending:true});
-    const S=(r?.samples||[]).filter(x=>{const e=+new Date(x.endDate);return e>+a&&e<=+b});
-    if(!S.length){msg('مفيش نوم متسجل في Health Connect لليلة دي. اتأكد إن الساعة أو تطبيق النوم بيبعت بياناته لـ Health Connect.');return}
-    let min=0,deep=0,rem=0,st=false;for(const x of S){if(x.stages?.length){st=true;for(const g2 of x.stages){if(g2.stage!=='awake'&&g2.stage!=='inBed')min+=g2.durationMinutes;if(g2.stage==='deep')deep+=g2.durationMinutes;if(g2.stage==='rem')rem+=g2.durationMinutes}}else min+=+x.value||0}
-    if(min<30){msg('النوم المتسجل أقل من نص ساعة، مسجلتوش.');return}
-    const k=key(cur),old=slOf(k);slSave(k,{min:Math.round(min),src:'hc',q:old?.q,...(st?{deep:Math.round(deep),rem:Math.round(rem)}:{}),bed:S[0].startDate,wake:S[S.length-1].endDate});
-    msg('اتسجل: '+hmTxt(min)+' نوم'+(st?' (عميق '+hmTxt(deep)+')':'')+'.')}
+    const R=await slRead(H,cur);
+    if(!R){msg('مفيش نوم متسجل في Health Connect لليلة دي. اتأكد إن الساعة أو تطبيق النوم بيبعت بياناته لـ Health Connect.');return}
+    if(R.short){msg('النوم المتسجل أقل من نص ساعة، مسجلتوش.');return}
+    const k=key(cur),old=slOf(k);slSave(k,{...R,q:old?.q});
+    msg('اتسجل: '+hmTxt(R.min)+' نوم'+(R.deep!=null?' (عميق '+hmTxt(R.deep)+')':'')+'.')}
   catch(e){msg('حصلت مشكلة مع Health Connect: '+esc(e?.message||e))}finally{btn.disabled=false}}
 $('hcSl').addEventListener('click',hcSleep);
+// قراية ليلة اليوم المفتوح (من 6 المغرب قبلها لـ6 المغرب): null لو مفيش، {short:1} لو أقل من نص ساعة
+async function slRead(H,dt){const a=new Date(dt);a.setDate(a.getDate()-1);a.setHours(18,0,0,0);const b=new Date(dt);b.setHours(18,0,0,0);
+  const r=await H.readSamples({dataType:'sleep',startDate:new Date(+a-12*36e5).toISOString(),endDate:b.toISOString(),limit:20,ascending:true});
+  const S=(r?.samples||[]).filter(x=>{const e=+new Date(x.endDate);return e>+a&&e<=+b});if(!S.length)return null;
+  let min=0,deep=0,rem=0,st=false;for(const x of S){if(x.stages?.length){st=true;for(const g2 of x.stages){if(g2.stage!=='awake'&&g2.stage!=='inBed')min+=g2.durationMinutes;if(g2.stage==='deep')deep+=g2.durationMinutes;if(g2.stage==='rem')rem+=g2.durationMinutes}}else min+=+x.value||0}
+  if(min<30)return{short:1};return{min:Math.round(min),src:'hc',...(st?{deep:Math.round(deep),rem:Math.round(rem)}:{}),bed:S[0].startDate,wake:S[S.length-1].endDate}}
 $('hcSlMsg').addEventListener('click',hcAct);
 
 
@@ -2931,7 +2941,7 @@ $('prN').addEventListener('click',e=>{const n=+e.target.closest('[data-n]')?.dat
 let aiHist=[];
 function aiCtx(){const p=prof(),E=smartEst(),T=trendSeries(),L=[],cnt={};
   for(let i=27;i>=0;i--){const k=key(addD(today(),-i)),x=day(k);if(!x)continue;const m=dayMac(x);
-    L.push([k.slice(5),Math.round(dayIn(x)),Math.round(plan(x).T),Math.round(m.p),Math.round(m.c),Math.round(m.f),Math.round(dayFib(x).s),Math.round(exSum(x)),x.sl?+(x.sl.min/60).toFixed(1):'-',x.water?Math.round(x.water/250):0,x.rest?'راحة':''].join(','));
+    L.push([k.slice(5),Math.round(dayIn(x)),Math.round(plan(x).T),Math.round(m.p),Math.round(m.c),Math.round(m.f),Math.round(dayFib(x).s),Math.round(exSum(x)),x.sl?+(x.sl.min/60).toFixed(1):'-',x.water?Math.round(x.water/250):0,x.rest?'راحة':'',x.watch?.rhr||'-'].join(','));
     if(i<7)for(const it of x.items||[])cnt[vBase(it.name)]=(cnt[vBase(it.name)]||0)+1}
   const t0=T.find(x=>x.k===key(addD(today(),-28)))||T[0],t1=T[T.length-1],B=bdy().list.slice(-3),G=trn().log.slice(-6),gl=p.goal||{};
   return ['البروفايل: '+(p.sex==='f'?'أنثى':'ذكر')+'، '+p.age+' سنة، '+p.h+' سم، وزن '+p.w+' كجم، نشاط '+p.act+'، العجز المطلوب '+p.def+'، بروتين '+p.pro+' جم/كيلو'+(p.mode?'، نوع الهدف '+({cut:'نزول دهون',recomp:'ريكومب',keep:'تثبيت'}[p.mode]):'')+(gl.w?'، الوزن المستهدف '+gl.w+(gl.date?' قبل '+gl.date:''):''),
@@ -2940,7 +2950,7 @@ function aiCtx(){const p=prof(),E=smartEst(),T=trendSeries(),L=[],cnt={};
     B.length?'قياسات الجسم: '+B.map(x=>x.d+' وسط '+(x.waist||'-')+' دهون '+(bfOf(x)??'-')+'%').join(' | '):'مفيش قياسات جسم',
     G.length?'آخر تمارين الحديد: '+G.map(x=>x.d+' '+x.name+' '+Math.round(sesVol(x))+'كجم حجم').join(' | '):'مفيش تمارين حديد مسجلة',
     'أكتر أكل الأسبوع ده: '+(Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,12).map(([n,c])=>n+'×'+c).join('، ')||'مفيش'),
-    'آخر 28 يوم (الشهر-اليوم،أكل،هدف،بروتين،كارب،دهون،ألياف،حرق رياضة،نوم بالساعة،كوبايات مية،راحة):\n'+(L.join('\n')||'مفيش تسجيل'),
+    'آخر 28 يوم (الشهر-اليوم،أكل،هدف،بروتين،كارب،دهون،ألياف،حرق رياضة،نوم بالساعة،كوبايات مية،راحة،نبض الراحة من الساعة):\n'+(L.join('\n')||'مفيش تسجيل'),
     'النهارده: فاضل '+Math.round(todayLeft())+' سعر من الهدف'].join('\n')}
 const AI_SCHEMA={type:'OBJECT',properties:{answer:{type:'STRING'}},required:['answer']};
 function aiFmt(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').split('\n').map(l=>/^\s*[-•*]\s+/.test(l)?'<li>'+l.replace(/^\s*[-•*]\s+/,'')+'</li>':l?'<p>'+l+'</p>':'').join('').replace(/(<li>.*?<\/li>)+/g,m=>'<ul>'+m+'</ul>')}
@@ -2956,6 +2966,65 @@ $('aiF').addEventListener('submit',e=>{e.preventDefault();aiAsk($('aiQ').value)}
 $('aiChips').addEventListener('click',e=>{const q=e.target.closest('[data-q]')?.dataset.q;if(q)aiAsk(q)});
 function renderAiBox(){$('aiNoKey').hidden=!!GK();$('aiF').hidden=$('aiChips').hidden=!GK()}
 
+
+// ---- v13.1: زامن مع الساعة (Mi Fitness أو أي ساعة بتبعت لـ Health Connect) بزرار واحد لليوم المفتوح ----
+const HC_ALL=['steps','sleep','weight','heartRate','restingHeartRate','calories','oxygenSaturation','bodyFat','workouts'];
+// نوع التمرين من الساعة ← [الاسم، MET، خطوات في الدقيقة لو بيتعد في العداد]
+const WK={running:['جري',9.8,160],runningTreadmill:['جري على المشاية',9,160],walking:['مشي سريع',4.3,110],hiking:['هايكنج',6,100],biking:['عجلة',7.5],cycling:['عجلة',7.5],bikingStationary:['عجلة ثابتة',6.8],
+  swimmingPool:['سباحة',8],swimmingOpenWater:['سباحة',8],soccer:['كورة',7],basketball:['باسكت',6.5],tennis:['تنس',7.3],tableTennis:['بينج بونج',4],badminton:['ريشة',5.5],volleyball:['كورة طايرة',4],
+  strengthTraining:['جيم / حديد',5],weightlifting:['جيم / حديد',5],highIntensityIntervalTraining:['HIIT (حرق سريع)',8],bootCamp:['HIIT (حرق سريع)',8],calisthenics:['تمارين بيت / أيروبكس',6],exerciseClass:['تمارين بيت / أيروبكس',6],
+  elliptical:['إليبتيكال',5],rowingMachine:['تجديف (ماشين)',7],rowing:['تجديف',7],stairClimbing:['طلوع سلم',8],stairClimbingMachine:['طلوع سلم',8],yoga:['يوجا',2.5],pilates:['بيلاتس',3],stretching:['إطالة',2.3],dancing:['رقص',5],boxing:['ملاكمة',7.8],martialArts:['فنون قتالية',10]};
+async function hcPerms(H){const got=r=>new Set(r?.readAuthorized||[]);let g=got(await H.checkAuthorization({read:HC_ALL}).catch(()=>null));
+  const miss=HC_ALL.filter(t=>!g.has(t));if(miss.length){const r=got(await H.requestAuthorization({read:miss}).catch(()=>null));for(const t of r)g.add(t)}return g}
+const isoD=d=>new Date(d).toISOString();
+async function hcSync(){const H=HC();if(!H)return;const btn=$('wSync'),msg=h=>{$('wMsg').innerHTML=h};
+  if(closed(key(cur))||cur>today()){msg(cur>today()?'مينفعش تزامن يوم لسه مجاش.':'اليوم ده مقفول، افتحه الأول عشان تزامن.');return}
+  btn.disabled=true;msg('بكلم Health Connect…');
+  try{const av=await H.isAvailable().catch(()=>null);
+    if(!av?.available){msg('Health Connect مش متسطّب على الموبايل أو محتاج تحديث. <button type="button" class="ghost" data-hc="store">نزّله من Google Play</button>');return}
+    const P=await hcPerms(H);if(!P.size){msg('محتاج تدّي التطبيق إذن القراية من Health Connect. <button type="button" class="ghost" data-hc="settings">افتح إعدادات Health Connect</button>');return}
+    const k=key(cur),isT=+cur===+today(),a=new Date(cur),b=isT?new Date():addD(cur,1),d=ensure(k),got=[],w={...(d.watch||{})},err=[];
+    const step=async(t,f)=>{if(!P.has(t))return;try{await f()}catch(e){err.push(t)}};
+    // التمارين: بتتحسب بنفس معادلة التطبيق، ومن غير تكرار للي متسجل
+    let wkSteps=0;await step('workouts',async()=>{const r=await H.queryWorkouts({startDate:isoD(a),endDate:isoD(b),limit:50,ascending:true});let n=0;
+      for(const x of r?.workouts||[]){const id='hc:'+(x.platformId||x.startDate),min=Math.round((+x.duration||0)/60);if(min<5)continue;const m=WK[x.workoutType]||['تمرين من الساعة',5];
+        const s0=+new Date(x.startDate),e0=+new Date(x.endDate);if(m[2])wkSteps+=m[2]*min;
+        if(d.ex.some(e=>e.hc===id)||(d.wskip||[]).includes(id))continue;
+        if(m[1]===5&&/حديد/.test(m[0])&&trn().log.some(g2=>g2.start<e0&&(g2.end||0)>s0))continue;// متسجل من صفحة الحديد
+        d.ex.push({id:uidGen(),name:'⌚ '+m[0],min,kcal:Math.round(Math.max(0,m[1]-1)*prof().w*min/60),hc:id,...(x.totalEnergyBurned?{wkc:Math.round(x.totalEnergyBurned)}:{})});n++}
+      if(n)got.push(n+' تمرين')});
+    // الخطوات: إجمالي اليوم، من غير خطوات المشي والجري اللي اتسجلوا كتمرين
+    await step('steps',async()=>{const r=await H.queryAggregated({startDate:isoD(a),endDate:isoD(b),dataType:'steps',bucket:'day',aggregation:'sum'});const st=Math.round((r?.samples||[]).reduce((s,x)=>s+(+x.value||0),0));if(!st)return;
+      const i=ACT.findIndex(x=>x[0]===DAYSTEPS),adj=Math.max(0,st-wkSteps),min=Math.max(0,adj-BASESTEPS)/CAD[DAYSTEPS];
+      const it={id:uidGen(),name:DAYSTEPS,min:Math.round(min),steps:st,kcal:Math.round(exK(ACT[i],min)),hc:'steps',...(wkSteps?{stx:Math.round(Math.min(st,wkSteps))}:{})};
+      d.ex=[...d.ex.filter(e=>e.name!==DAYSTEPS),it];got.push(fmt(st)+' خطوة')});
+    await step('sleep',async()=>{const sl=await slRead(H,cur);if(sl&&!sl.short){slSave(k,{...sl,q:slOf(k)?.q});got.push('نوم '+hmTxt(sl.min))}});
+    await step('heartRate',async()=>{const r=await H.queryAggregated({startDate:isoD(a),endDate:isoD(b),dataType:'heartRate',bucket:'day',aggregation:['average','min','max']});const v=(r?.samples||[])[0]?.values||{};
+      if(v.average){w.hr=Math.round(v.average);w.hrMin=Math.round(v.min);w.hrMax=Math.round(v.max);got.push('النبض')}});
+    await step('restingHeartRate',async()=>{const r=await H.readSamples({dataType:'restingHeartRate',startDate:isoD(a),endDate:isoD(b),limit:10,ascending:false});const x=(r?.samples||[])[0];if(x?.value){w.rhr=Math.round(+x.value);got.push('نبض الراحة')}});
+    await step('calories',async()=>{const r=await H.queryAggregated({startDate:isoD(a),endDate:isoD(b),dataType:'calories',bucket:'day',aggregation:'sum'});const v=Math.round((r?.samples||[]).reduce((s,x)=>s+(+x.value||0),0));if(v){w.act=v;got.push('السعرات النشطة')}});
+    await step('oxygenSaturation',async()=>{const r=await H.readSamples({dataType:'oxygenSaturation',startDate:isoD(a),endDate:isoD(b),limit:200,ascending:true});const V=(r?.samples||[]).map(x=>+x.value).filter(x=>x>50&&x<=100);
+      if(V.length){w.spo2=Math.round(V.reduce((s,x)=>s+x,0)/V.length);w.spo2Min=Math.round(Math.min(...V));got.push('الأكسجين')}});
+    if(isT)await step('weight',async()=>{const r=await H.readSamples({dataType:'weight',startDate:isoD(a),endDate:isoD(b),limit:1,ascending:false});const x=(r?.samples||[])[0];
+      if(x&&+x.value>20&&Math.abs(+x.value-(wlog().find(y=>y.d===k)?.w||0))>.05){wQuick(+(+x.value).toFixed(2));got.push('الوزن '+wS(+x.value))}});
+    await step('bodyFat',async()=>{const r=await H.readSamples({dataType:'bodyFat',startDate:isoD(addD(a,-30)),endDate:isoD(b),limit:1,ascending:false});const x=(r?.samples||[])[0];if(!x)return;
+      const bf=+(+x.value).toFixed(1),dk=key(new Date(x.startDate));if(!(bf>=3&&bf<=60))return;const B=bdy(),old=B.list.find(y=>y.d===dk);if(old?.bf===bf)return;
+      docs.body={...docs.body,list:[...B.list.filter(y=>y.d!==dk),{...(old||{d:dk}),bf}],ph:B.ph};save('body');got.push('الدهون '+'\u2066'+bf+'%'+'\u2069')});
+    w.at=Date.now();d.watch=w;save('d'+k);renderAll();
+    msg((got.length?'اتزامن: '+got.join('، ')+'.':'مفيش بيانات جديدة لـ'+(isT?'النهارده':dl(cur))+' في Health Connect. اتأكد إن Mi Fitness بيبعت لـ Health Connect.')
+      +(HC_ALL.length-P.size?' <br>فيه '+(HC_ALL.length-P.size)+' نوع بيانات من غير إذن. <button type="button" class="ghost" data-hc="settings">الأذونات</button>':'')+(err.length?' (مقدرتش أقرا: '+err.length+')':''))}
+  catch(e){msg('حصلت مشكلة مع Health Connect: '+esc(e?.message||e))}finally{btn.disabled=false}}
+$('wSync').addEventListener('click',hcSync);$('wMsg').addEventListener('click',hcAct);
+function renderWatch(){const on=!!HC();$('watchBox').hidden=!on;if(!on)return;const d=day(key(cur)),w=d?.watch;
+  const T=[];if(w?.rhr)T.push(['نبض الراحة',w.rhr,'نبضة/د']);if(w?.hr)T.push(['متوسط النبض',w.hr,'من '+w.hrMin+' لـ'+w.hrMax]);if(w?.spo2)T.push(['الأكسجين','\u2066'+w.spo2+'%'+'\u2069','أقل قراية '+'\u2066'+w.spo2Min+'%'+'\u2069']);
+  if(w?.act){const ap=Math.round((d?.ex||[]).reduce((s,e)=>s+(+e.kcal||0),0));T.push(['نشاط الساعة',fmt(w.act),'التطبيق حاسب '+fmt(ap)+' سعر'])}
+  $('wTiles').innerHTML=T.map(([l,v,s])=>'<div><span>'+l+'</span><b>'+v+'</b><small>'+s+'</small></div>').join('');
+  $('wLast').textContent=w?.at?'آخر مزامنة: '+hm(new Date(w.at)):'';
+  let n='';if(w?.rhr){const R=[];for(let i=1;i<=14;i++){const x=day(key(addD(cur,-i)))?.watch?.rhr;if(x)R.push(x)}if(R.length>=4){const av=R.reduce((s,x)=>s+x,0)/R.length;
+    if(w.rhr>=av+5)n='نبض الراحة أعلى من متوسطك ('+Math.round(av)+') بـ'+Math.round(w.rhr-av)+'؛ ممكن تعب أو قلة نوم أو بداية برد. خلّي التمرين خفيف النهارده.';
+    else if(w.rhr<=av-3)n='نبض الراحة أقل من متوسطك ('+Math.round(av)+'): لياقتك بتتحسن أو جسمك مرتاح.'}}
+  if(w?.spo2Min&&w.spo2Min<90)n+=(n?' ':'')+'الأكسجين نزل لـ'+'\u2066'+w.spo2Min+'%'+'\u2069'+'؛ لو بيتكرر أو حاسس بتعب كلّم دكتور.';
+  $('wNote').textContent=n}
 
 // ---- v13: حماية البيانات: نسخ تلقائية قبل أي ترقية + ترقيات بتضيف بس ومبتمسحش ----
 const SCHEMA=2,SK='calories.schema',BK='calories.baks';
