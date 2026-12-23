@@ -34,5 +34,14 @@
 
 لو مش عايز تجاوب كده، شيل ميزة التصوير من نسخة Play قبل الرفع، وساعتها الإجابة ترجع «No» زي ما فوق.
 
+## المساعد الذكي (Gemini) ⚠️ من v13
+لما المستخدم يسأل المساعد، ملخص أرقامه لآخر 28 يوم **بيتبعت لـ Google Gemini** بمفتاحه. ضيف في قايمة أنواع البيانات:
+- **Health and fitness ← Health info** و**Fitness info**:
+  - Collected: **Yes** — Shared: **Yes** (مع Google Gemini عشان التحليل)
+  - **Processed ephemerally**: Yes
+  - Required or optional: **Optional**
+  - Purpose: **App functionality**
+- **Personal info ← Other info** (السن والطول والنوع): نفس الإجابات.
+
 ## Health Connect
 التطبيق بيقرا **الخطوات والوزن والنوم** بس، ولما المستخدم يدوس الزرار بس، ومبيكتبش حاجة. دي «بيانات صحية» بس **مبتخرجش من الموبايل**، فمش «Collected» بتعريف جوجل. هتجاوب على أسئلتها في استمارة Health Connect (شوف `health-connect.md`).

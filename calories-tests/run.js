@@ -721,6 +721,52 @@ test('وصفة من مكونات: الحسبة بالوزن بعد الطبخ، 
   await p.done();
 });
 
+test('صفحة التقدّم: مقارنة الفترة باللي قبلها والرسوم من البيانات الحقيقية', async () => {
+  const ls = smartData();
+  ls['d2026-12-20'].sl = { min: 420, src: 'm' }; ls['d2026-12-19'].sl = { min: 360, src: 'm' };
+  ls.body = { list: [{ d: '2026-11-25', waist: 96, neck: 40 }, { d: '2026-12-20', waist: 94, neck: 40 }] };
+  const p = await open({ ls });
+  await p.click('nav [data-t=rep]'); await p.click('#repSeg [data-s=prog]'); await p.tick(500);
+  const t = txt(await p.textContent('#prSum'));
+  // آخر 30 يوم (22 نوفمبر–21 ديسمبر): 28 يوم أكل؛ اللي قبلها مفيش
+  assert.match(t, /أيام سجّلت أكلها28/); assert.match(t, /متوسط أكلك\/يوم2,000/); assert.match(t, /الوسط\u2066-2\.0\u2069 سم/); assert.match(t, /الوزن المتوسط\u2066-1\.\d\u2069 كجم/); assert.match(t, /متوسط النوم6 س و30 د/);
+  assert.equal(await p.$$eval('#prC1 rect.b', a => a.length), 28);
+  assert.ok(await p.$$eval('#prC3 circle', a => a.length) >= 28);
+  assert.equal(await p.$$eval('#prC5 rect.b', a => a.length), 2);
+  // التفاعل: الضغط على الرسمة بيطلّع القيمة
+  await (await p.$('#prC1 svg')).scrollIntoViewIfNeeded(); const bb = await (await p.$('#prC1 svg')).boundingBox(); await p.mouse.click(bb.x + bb.width * .6, bb.y + 60); await p.tick();
+  assert.match(txt(await p.textContent('#prC1 .lctip')), /أكلك: [\d,]+ سعر/);
+  await p.click('#prN [data-n="90"]'); await p.tick();
+  assert.match(txt(await p.textContent('#prCmpT')), /آخر 90 يوم/);
+  // من غير مفتاح: المساعد بيقول تحط المفتاح
+  assert.ok(await p.isVisible('#aiNoKey')); assert.ok(await p.isHidden('#aiF'));
+  await p.done();
+});
+
+test('المساعد الذكي: بيبعت أرقامك الحقيقية من غير المفتاح في النص، وبيعرض الرد', async () => {
+  const ls = smartData(); ls.profile.goal = { w: 85 };
+  const p = await open({ ls, ui: { ob: 1, gk: 'TESTKEY' } });
+  let req = null;
+  await p.route('https://generativelanguage.googleapis.com/**', async r => {
+    req = { key: r.request().headers()['x-goog-api-key'], body: JSON.parse(r.request().postData()) };
+    await r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ answer: 'أسبوعك **كويس**:\n- متوسطك 2000 سعر\n- كمّل' }) }] } }] }) });
+  });
+  await p.click('nav [data-t=rep]'); await p.click('#repSeg [data-s=prog]'); await p.tick(500);
+  assert.ok(await p.isVisible('#aiF'));
+  await p.click('#aiChips [data-q]'); for (let i = 0; i < 20 && !(await p.$('#aiA .aa ul')); i++) { await p.tick(200); await p.waitForTimeout(80); }
+  assert.equal(req.key, 'TESTKEY');
+  const q = req.body.contents[0].parts[0].text;
+  assert.match(q, /بالعامية المصرية/); assert.match(q, /الحرق: بالمعادلة \d+، الفعلي التقديري \d+ \(ثقة 100%/); assert.match(q, /الوزن المستهدف 85/);
+  assert.match(q, /12-20,\d+,\d+,\d+/); assert.ok(!q.includes('TESTKEY'), 'المفتاح مش لازم يبقى في النص');
+  assert.equal(req.body.generationConfig.responseSchema.properties.answer.type, 'STRING');
+  assert.equal(await p.innerHTML('#aiA .aa'), '<p>أسبوعك <b>كويس</b>:</p><ul><li>متوسطك 2000 سعر</li><li>كمّل</li></ul>');
+  // سؤال تاني: الكلام اللي فات بيتبعت معاه
+  await p.fill('#aiQ', 'طب والبروتين؟'); await p.click('#aiGo'); for (let i = 0; i < 20 && (await p.$$('#aiA .aa')).length < 2; i++) { await p.tick(200); await p.waitForTimeout(80); }
+  await p.tick(400); await p.waitForTimeout(200);
+  assert.match(req.body.contents[0].parts[0].text, /الكلام اللي فات:\nس: حلّل آخر أسبوع/);
+  await p.done();
+});
+
 // ===================== كل الشاشات =====================
 test('كل التبويبات بتفتح من غير أخطاء', async () => {
   const p = await open({ ls: history() });

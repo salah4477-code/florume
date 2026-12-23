@@ -539,13 +539,16 @@ ol.steps{margin:6px 0 12px;padding-inline-start:20px;line-height:1.8}ol.steps a{
 .gnow #gymName{font-weight:700;font-size:17px;flex:1}
 .gbar2{display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:12px;padding:12px 16px;border-radius:16px;background:color-mix(in srgb,var(--pri) 16%,var(--card));border:1px solid color-mix(in srgb,var(--pri) 40%,transparent);color:var(--ink);font-weight:600}
 .restb{position:fixed;inset-inline:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:40;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35);overflow:hidden}
-.restb[hidden],.gbar2[hidden]{display:none}
+.restb[hidden],.gbar2[hidden],#aiF[hidden],#aiChips[hidden],#bdHipW[hidden],#gymNow[hidden],#gymIdle[hidden]{display:none}
 .restb>i{position:absolute;inset-inline-start:0;top:0;bottom:0;background:color-mix(in srgb,var(--pri) 18%,transparent);transition:width 1s linear;z-index:-1}.restb span{flex:1;font-weight:600}.restb b{font-size:20px;font-variant-numeric:tabular-nums}.restb button{min-height:38px;padding:0 10px}
 .slr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}.slr>span{font-size:14.5px;color:var(--mut)}.slr input{width:64px;min-height:42px;text-align:center;padding:0 4px}.slr .sm{margin-inline-start:auto}
 .stars{display:flex;gap:2px}.stars button{min-height:38px;width:36px;padding:0;border:0;background:none;font-size:24px;color:var(--line);box-shadow:none}.stars button[aria-pressed=true]{color:#F5B93D}
 #slRest[aria-pressed=true]{background:color-mix(in srgb,var(--good) 18%,transparent);border-color:var(--good);color:var(--good)}
 .mc.fib{margin-top:8px}.dot.Fi,.tr i.Fi{background:#8BC48A}.mc.fib .fn{display:block;color:var(--mut);font-size:12px;margin-top:4px}
 .rcl li{gap:8px}button.lnk{all:unset;color:var(--pri);cursor:pointer;font-weight:600}
+.prs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.prs div{background:var(--soft);border-radius:14px;padding:10px 12px}.prs span{display:block;font-size:12.5px;color:var(--mut)}.prs b{font-size:18px;margin-inline-end:6px}.prs small{font-size:12px;color:var(--mut)}.prs small.up{color:var(--good)}.prs small.dn{color:var(--bad)}
+.aib{border:1.5px solid color-mix(in srgb,var(--pri) 35%,transparent)}.aiA .aq{margin:10px 0 6px;padding:8px 12px;border-radius:14px 14px 4px 14px;background:color-mix(in srgb,var(--pri) 16%,transparent);width:fit-content;max-width:90%;margin-inline-start:auto}
+.aiA .aa{padding:10px 12px;border-radius:14px;background:var(--soft);line-height:1.8;font-size:14.5px}.aiA .aa p{margin:0 0 6px}.aiA .aa ul{margin:4px 0;padding-inline-start:18px}.aiA .aa[aria-busy=true]{color:var(--mut)}
 .ptg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.pth{padding:0;border:2px solid transparent;border-radius:14px;overflow:hidden;background:var(--soft);position:relative;aspect-ratio:3/4;min-height:0}
 .pth img{width:100%;height:100%;object-fit:cover;display:block}.pth span{position:absolute;inset-inline:0;bottom:0;font-size:12px;padding:3px;background:rgba(0,0,0,.55);color:#fff}.pth[aria-pressed=true]{border-color:var(--pri)}
 .pcmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.pcmp figure{margin:0}.pcmp img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;background:var(--soft)}.pcmp figcaption{font-size:12.5px;color:var(--mut);text-align:center;margin-top:4px}
@@ -570,7 +573,7 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 <button data-t="me" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>أنا</button>
 </div></nav>
 <main class="wrap">
-<div class="subnav" id="repSeg" hidden><button data-s="week">أسبوع</button><button data-s="rev">مراجعة</button><button data-s="xp">الحرق</button><button data-s="month">شهر</button><button data-s="year">12 شهر</button><button data-s="cmp">قارن</button></div>
+<div class="subnav" id="repSeg" hidden><button data-s="week">أسبوع</button><button data-s="rev">مراجعة</button><button data-s="xp">الحرق</button><button data-s="prog">التقدّم</button><button data-s="month">شهر</button><button data-s="year">12 شهر</button><button data-s="cmp">قارن</button></div>
 <div class="subnav" id="discSeg" hidden><button data-s="rec">وصفات</button><button data-s="gym">حديد</button><button data-s="exr">تمارين</button><button data-s="lib">معلومات</button></div>
 <div class="rem" id="wRem" hidden><span id="wRemT"></span><button id="wRemB">سجل وزنك</button></div>
 
@@ -737,6 +740,24 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 <form id="xpWF" class="wq"><label for="xpW">وزن النهارده (<span class="wu">كجم</span>)</label><div class="acts" style="margin:0"><input id="xpW" type="number" inputmode="decimal" step="any"><button class="pri" type="submit">سجّل</button></div></form></div>
 <div class="card"><h2>الحرق مقابل أكلك (كل أسبوع)</h2><div id="xpExp"></div><p class="hint" id="xpQ"></p>
 <p class="hint">الطريقة: متوسط أكلك في الأيام اللي سجّلتها − (تغيّر الوزن المتوسط × 7700 سعر للكيلو) ÷ عدد الأيام، وبنمزجه بالمعادلة على قد ما البيانات كفاية. الأيام اللي مسجلتش فيها أكل مبتدخلش في الحسبة.</p></div>
+</section>
+
+<section id="s-prog">
+<div class="card aib"><h2>✨ اسأل المساعد عن أرقامك</h2>
+<p class="hint" id="aiNoKey">المساعد بيحلل أكلك ووزنك ونومك وتمارينك الحقيقية بـ Gemini. محتاج مفتاح Gemini المجاني بتاعك من «أنا ← تصوير الأكل».</p>
+<div class="chips" id="aiChips"><button type="button" data-q="حلّل آخر أسبوع: إيه اللي ماشي كويس وإيه أهم حاجة أغيّرها؟">حلّل أسبوعي</button><button type="button" data-q="ليه وزني مش بينزل زي ما متوقع؟">ليه وزني واقف؟</button><button type="button" data-q="أعدّل إيه في أكلي عشان أوصل للبروتين والألياف من غير ما أزوّد سعرات؟">أظبط أكلي إزاي؟</button><button type="button" data-q="اقترح عليا عشا يناسب اللي فاضلي النهارده">اقترح عشا</button><button type="button" data-q="تمريني ماشي كويس؟ أزوّد الأوزان ولا أثبت؟">تمريني</button></div>
+<div id="aiA" class="aiA" aria-live="polite"></div>
+<form id="aiF" class="acts" style="margin:8px 0 0"><input id="aiQ" maxlength="500" placeholder="اسأل أي حاجة عن أكلك وتمرينك" aria-label="سؤالك للمساعد" style="flex:1;min-width:0"><button class="pri" type="submit" id="aiGo">اسأل</button></form>
+<p class="hint" style="margin:8px 0 0">لما تسأل، ملخص أرقامك بس (من غير اسمك ولا صورك) بيتبعت لـ Gemini بمفتاحك. ده مش بديل عن الدكتور.</p></div>
+<div class="chips" id="prN"><button type="button" data-n="30">30 يوم</button><button type="button" data-n="90">3 شهور</button><button type="button" data-n="180">6 شهور</button><button type="button" data-n="365">سنة</button></div>
+<div class="card"><h2>الفترة دي واللي قبلها</h2><p class="hint" id="prCmpT"></p><div class="prs" id="prSum"></div></div>
+<div class="card"><h2>السعرات كل يوم مقابل الهدف</h2><div id="prC1"></div></div>
+<div class="card"><h2>الماكروز والألياف (متوسط 7 أيام)</h2><div id="prC2"></div></div>
+<div class="card"><h2>الوزن</h2><div id="prC3"></div></div>
+<div class="card"><h2>الوسط ونسبة الدهون</h2><div id="prC4"></div><div id="prC4b" style="margin-top:10px"></div></div>
+<div class="card"><h2>النوم</h2><div id="prC5"></div><p class="hint">الخط المتقطع = 7 ساعات.</p></div>
+<div class="card"><h2>الخطوات والرياضة</h2><div id="prC6"></div></div>
+<p class="hint" style="margin:0 4px">دوس أو اسحب صباعك على أي رسمة تشوف رقم اليوم ده.</p>
 </section>
 
 <section id="s-cmp">
@@ -2170,7 +2191,7 @@ $('privX').addEventListener('click',()=>{$('privW').hidden=true;document.body.cl
 
 // ---- تبويبات ----
 const tabs=[...document.querySelectorAll('nav button')];
-const GROUP={week:'rep',rev:'rep',xp:'rep',month:'rep',year:'rep',cmp:'rep',rec:'disc',gym:'disc',exr:'disc',lib:'disc'},lastSub={rep:'week',disc:'rec'};
+const GROUP={week:'rep',rev:'rep',xp:'rep',prog:'rep',month:'rep',year:'rep',cmp:'rep',rec:'disc',gym:'disc',exr:'disc',lib:'disc'},lastSub={rep:'week',disc:'rec'};
 let curTab='day';
 function go(t){closeAdd(true);if(lastSub[t])t=lastSub[t];const gp=GROUP[t]||t;if(lastSub[gp])lastSub[gp]=t;curTab=t;
   tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===gp));
@@ -2244,7 +2265,7 @@ function renderTips(){const el=$('tips');if(+cur!==+today()){el.innerHTML='';ret
   if(left>=150&&d?.items?.length){const pLow=m.p<pl.P*.7;const R=RECIPES.map((r,idx)=>({r,idx,t:recTot(r)})).filter(o=>o.t.k<=left&&o.t.k>=left*.25).sort((a,b)=>pLow?b.t.p/b.t.k-a.t.p/a.t.k:b.t.k-a.t.k).slice(0,3);
     if(R.length)T.push(['good','🍽️','فاضلك '+fmt(left)+' سعر. وصفات مناسبة'+(pLow?' وفيها بروتين عالي':'')+':<div class="chips">'+R.map(o=>'<button type="button" data-rgo="'+o.idx+'">'+o.r.n+' <small>'+fmt(o.t.k)+'</small></button>').join('')+'</div>'])}
   el.innerHTML=T.map(([c,ic,t])=>'<div class="tip '+c+'"><i aria-hidden="true">'+ic+'</i><div>'+t+'</div></div>').join('')}
-function renderAll(){applyUI();renderCoach();renderCi();renderGymBar();if(curTab==='gym')renderGym();renderRem();schedRem();setTimeout(shAfter,0);renderDay();markNew();renderStrip();renderQuick();renderAgain();renderStreak();renderWeek();renderMonth();renderYear();renderSleep();renderFib();renderMe();renderWeights();if(curTab==='me')renderBody();renderWater();renderGoal();renderTpl();renderExd();renderTips();renderTrend();renderWMac();renderEta();if(curTab==='cmp')renderCmp();if(curTab==='rev')renderReview();if(curTab==='xp')renderXp();if(curTab==='rec')renderRecipes();drawWt()}
+function renderAll(){applyUI();renderCoach();renderCi();renderGymBar();if(curTab==='gym')renderGym();renderRem();schedRem();setTimeout(shAfter,0);renderDay();markNew();renderStrip();renderQuick();renderAgain();renderStreak();renderWeek();renderMonth();renderYear();renderSleep();renderFib();renderMe();renderWeights();if(curTab==='me')renderBody();renderWater();renderGoal();renderTpl();renderExd();renderTips();renderTrend();renderWMac();renderEta();if(curTab==='cmp')renderCmp();if(curTab==='rev')renderReview();if(curTab==='xp')renderXp();if(curTab==='prog'){renderProg();renderAiBox()}if(curTab==='rec')renderRecipes();drawWt()}
 
 // ---- v12: طريقة الطبخ لكل صنف (الجلد، الشوي، القلي، الدهن) ----
 // كل اختيار بيغيّر البروتين/الكارب/الدهون لكل 100 جرام بالنسبة للصنف زي ما هو في القايمة، والسعرات بتتحسب من الفرق (4 و4 و9)
@@ -2355,7 +2376,7 @@ async function gemCall(parts,schema){const key=GK();if(!key)throw{code:'nokey'};
   throw last}
 const gemErr=e=>({nokey:'حط مفتاح Gemini الأول من «أنا ← تصوير الأكل».',net:'التصوير محتاج نت. اتأكد إنك متوصل وجرّب تاني.',quota:'خلصت المحاولات المجانية للمفتاح ده دلوقتي. استنى شوية أو جرّب بكرة، أو سجّل بإيدك.',key:'المفتاح مش شغال. اتأكد إنك نسخته كله صح من «أنا ← تصوير الأكل».',model:'خدمة جوجل مش متاحة دلوقتي، جرّب بعدين.',parse:'مقدرتش أفهم الرد. جرّب صورة أوضح.'}[e?.code]||'حصلت مشكلة، جرّب تاني.');
 const PH_SCHEMA={type:'OBJECT',properties:{items:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},kind:{type:'STRING',enum:['food','drink']},grams:{type:'NUMBER'},kcal:{type:'NUMBER'},protein_g:{type:'NUMBER'},carbs_g:{type:'NUMBER'},fat_g:{type:'NUMBER'}},required:['name','kind','grams','kcal','protein_g','carbs_g','fat_g']}},note:{type:'STRING'}},required:['items']};
-function phPrompt(){return 'إنت مساعد تغذية للأكل المصري. حدد كل صنف أكل أو شرب باين في الصورة. لكل صنف: name اسم الصنف بالعامية المصرية، ولو الصنف موجود في القايمة اللي تحت استخدم نفس الاسم بالظبط حرف بحرف. kind: "food" أو "drink". grams: الكمية اللي في الصورة بالجرام (وللشرب بالمللي) قدّرها من حجم الطبق والملاعق والعيش. kcal وprotein_g وcarbs_g وfat_g للكمية دي كلها. لو الأكل مشوي أو مقلي أو بجلد أو من غيره وضّح ده في الاسم لو مش في القايمة. note: جملة قصيرة بالعامية المصرية عن الطبق، أو اطلب صورة أوضح لو مش واضحة. لو فيه فرخة أو نص فرخة أو ربع، قسّمها قطع: «فراخ مشوية (صدر)» و«فراخ مشوية (ورك)» (أو روستو/مسلوقة/مقلية)، وgrams وزن اللحم من غير عضم (ربع الصدر حوالي 150 وربع الورك حوالي 130). وصدور الفراخ من غير جلد اسمها «صدور فراخ مشوية». متخترعش أصناف مش في الصورة.\nالقايمة: '+[...FOOD,...DRINK].map(x=>x[0]).join('، ')}
+function phPrompt(){return 'إنت مساعد تغذية للأكل المصري والعربي. حدد كل صنف أكل أو شرب باين في الصورة. لكل صنف: name اسم الصنف بالعامية المصرية، ولو الصنف موجود في القايمة اللي تحت استخدم نفس الاسم بالظبط حرف بحرف. kind: "food" أو "drink". grams: الكمية اللي في الصورة بالجرام (وللشرب بالمللي) قدّرها من حجم الطبق والملاعق والعيش. kcal وprotein_g وcarbs_g وfat_g للكمية دي كلها. لو الأكل مشوي أو مقلي أو بجلد أو من غيره وضّح ده في الاسم لو مش في القايمة. note: جملة قصيرة بالعامية المصرية عن الطبق، أو اطلب صورة أوضح لو مش واضحة. لو فيه فرخة أو نص فرخة أو ربع، قسّمها قطع: «فراخ مشوية (صدر)» و«فراخ مشوية (ورك)» (أو روستو/مسلوقة/مقلية)، وgrams وزن اللحم من غير عضم (ربع الصدر حوالي 150 وربع الورك حوالي 130). وصدور الفراخ من غير جلد اسمها «صدور فراخ مشوية». متخترعش أصناف مش في الصورة.\nالقايمة: '+[...FOOD,...DRINK].map(x=>x[0]).concat((prof().foods||[]).map(f=>f.n)).join('، ')}
 async function phPrep(file,max=1024){const url=URL.createObjectURL(file);
   try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
     const s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));
@@ -2869,6 +2890,69 @@ $('rcSave').addEventListener('click',()=>{const n=$('rcN').value.trim().slice(0,
 // فتح وصفة محفوظة للتعديل
 $('myFoods').addEventListener('click',e=>{const n=e.target.closest('[data-rce]')?.dataset.rce;if(!n)return;const f=(prof().foods||[]).find(x=>x.n===n&&x.rc);if(!f)return;
   rcIng=f.rc.ing.map(x=>[...x]);$('rcN').value=f.n;$('rcW').value=f.rc.tw!==rcIng.reduce((a,x)=>a+x[1],0)?f.rc.tw:'';$('rcS').value=f.rc.sv>1?f.rc.sv:'';$('rcBox').open=true;renderRc();$('rcBox').scrollIntoView({behavior:'smooth',block:'start'})});
+
+
+// ---- v13: صفحة التقدّم: رسوم تفاعلية لكل حاجة، ومقارنة الفترة باللي قبلها ----
+let prN=30;
+function prStats(a,b){const s={n:0,k:0,p:0,T:0,hit:0,pro:0,sl:0,sln:0,st:0,stn:0,ex:0,fi:0};
+  for(let d=new Date(a);d<=b;d=addD(d,1)){const x=day(key(d));if(!x)continue;
+    if(x.items?.length){const i=dayIn(x),T=plan(x).T,m=dayMac(x);s.n++;s.k+=i;s.T+=T;s.p+=m.p;s.fi+=dayFib(x).s;if(i<=T*1.03&&i>=T*.75)s.hit++;if(m.p>=plan(x).P*.9)s.pro++}
+    if(x.sl){s.sl+=x.sl.min;s.sln++}const st=(x.ex||[]).reduce((a2,e)=>a2+(+e.steps||0),0);if(st){s.st+=st;s.stn++}
+    if((x.ex||[]).some(e=>(+e.min||0)>=15&&!/خطوات/.test(e.name||'')))s.ex++}
+  const S=trendSeries().filter(x=>x.k>=key(a)&&x.k<=key(b)),ta=S.length>1?S[0].t:null,tb=S.length>1?S[S.length-1].t:null;
+  const B=bdy().list,wa=B.filter(x=>x.waist&&x.d>=key(a)&&x.d<=key(b));
+  return{...s,dw:ta!=null&&tb!=null?tb-ta:null,dwa:wa.length>1?wa[wa.length-1].waist-wa[0].waist:null,gym:trn().log.filter(x=>x.d>=key(a)&&x.d<=key(b)).length}}
+function renderProg(){const b=today(),a=addD(b,-(prN-1)),pb=addD(a,-1),pa=addD(pb,-(prN-1)),C=prStats(a,b),P=prStats(pa,pb);
+  $('prN').querySelectorAll('[data-n]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.n===prN));
+  const av=(s,v,n)=>n?v/n:null,row=(lbl,c,p,fmtf,better)=>{let d='';if(c!=null&&p!=null){const df=c-p;if(Math.abs(df)>1e-9){const good=better==null?null:(better>0?df>0:df<0);d='<small class="'+(good==null?'':good?'up':'dn')+'">'+(df>0?'▲ ':'▼ ')+fmtf(Math.abs(df))+'</small>'}}
+    return '<div><span>'+lbl+'</span><b>'+(c==null?'—':fmtf(c))+'</b>'+d+'</div>'};
+  const pc=(x,n)=>n?Math.round(100*x/n):null;
+  $('prSum').innerHTML=row('متوسط أكلك/يوم',av(C,C.k,C.n),av(P,P.k,P.n),fmt,null)+row('أيام في الهدف',pc(C.hit,C.n),pc(P.hit,P.n),v=>Math.round(v)+'%',1)+row('أيام البروتين كامل',pc(C.pro,C.n),pc(P.pro,P.n),v=>Math.round(v)+'%',1)
+    +row('أيام سجّلت أكلها',C.n,P.n,v=>fmt(v),1)+row('الوزن المتوسط',C.dw,P.dw,v=>'\u2066'+(v>0?'+':'')+wv(v).toFixed(1)+'\u2069 '+wU(),null)+row('الوسط',C.dwa,P.dwa,v=>'\u2066'+(v>0?'+':'')+v.toFixed(1)+'\u2069 سم',-1)
+    +row('متوسط النوم',av(C,C.sl,C.sln),av(P,P.sl,P.sln),v=>hmTxt(v),1)+row('أيام رياضة',C.ex,P.ex,v=>fmt(v),1)+row('متوسط الخطوات',av(C,C.st,C.stn),av(P,P.st,P.stn),fmt,1)+row('الألياف/يوم',av(C,C.fi,C.n),av(P,P.fi,P.n),v=>g(v)+' جم',1);
+  $('prCmpT').textContent='آخر '+prN+' يوم مقارنة بالـ'+prN+' يوم اللي قبلهم (السهم الأخضر = أحسن)';
+  const D=[];for(let d=new Date(a);d<=b;d=addD(d,1)){const k=key(d),x=day(k);if(x)D.push([+d,x])}
+  const L=D.filter(([,x])=>x.items?.length);
+  lchart($('prC1'),{S:[{p:L.map(([t,x])=>[t,Math.round(dayIn(x))]),c:'k2',bar:1,n:'أكلك'},{p:L.map(([t,x])=>[t,Math.round(plan(x).T)]),c:'k1',n:'الهدف'}],bars:1,zero:1,u:' سعر',empty:'سجّل أكلك كام يوم.'});
+  const ma=(arr,f)=>arr.map(([t,x],i)=>{const w=arr.slice(Math.max(0,i-6),i+1);return[t,Math.round(w.reduce((s,y)=>s+f(y[1]),0)/w.length)]});
+  lchart($('prC2'),{S:[{p:ma(L,x=>dayMac(x).p),c:'k1',n:'بروتين'},{p:ma(L,x=>dayMac(x).c),c:'k2',n:'كارب'},{p:ma(L,x=>dayMac(x).f),c:'k3',n:'دهون'},{p:ma(L,x=>dayFib(x).s),c:'k4',n:'ألياف'}],u:' جم',zero:1,empty:'سجّل أكلك كام يوم.'});
+  const S=trendSeries().filter(x=>x.k>=key(a));
+  lchart($('prC3'),{S:[{p:S.filter(x=>x.w!=null).map(x=>[+parse(x.k),wv(x.w)]),c:'k0',dot:1,line:0,n:'الميزان'},{p:S.map(x=>[+parse(x.k),wv(x.t)]),c:'k1',n:'المتوسط'}],u:' '+wU(),d:1,g:prof().goal?.w?wv(prof().goal.w):null,empty:'سجّل وزنك مرتين على الأقل.'});
+  const B=bdy().list.filter(x=>x.d>=key(a));
+  lchart($('prC4'),{S:[{p:B.filter(x=>x.waist).map(x=>[+parse(x.d),+x.waist]),c:'k1',dot:1,n:'الوسط'}],u:' سم',d:1,empty:'سجّل قياسين من «أنا ← قياسات جسمك».'});
+  lchart($('prC4b'),{S:[{p:B.map(x=>[+parse(x.d),bfOf(x)]).filter(x=>x[1]!=null),c:'k2',dot:1,n:'نسبة الدهون'}],u:'%',d:1,empty:'نسبة الدهون محتاجة الوسط والرقبة.'});
+  lchart($('prC5'),{S:[{p:D.filter(([,x])=>x.sl).map(([t,x])=>[t,+(x.sl.min/60).toFixed(1)]),c:'k3',bar:1,n:'النوم (ساعة)'}],bars:1,zero:1,g:7,d:1,u:' س',empty:'سجّل نومك من صفحة اليوم.'});
+  lchart($('prC6'),{S:[{p:D.map(([t,x])=>[t,(x.ex||[]).reduce((s,e)=>s+(+e.steps||0),0)]).filter(x=>x[1]>0),c:'k2',bar:1,n:'الخطوات'},{p:D.map(([t,x])=>[t,Math.round(exSum(x))]).filter(x=>x[1]>0),c:'k1',dot:1,n:'حرق الرياضة'}],bars:1,zero:1,empty:'سجّل نشاطك أو هات الخطوات من Health Connect.'})}
+$('prN').addEventListener('click',e=>{const n=+e.target.closest('[data-n]')?.dataset.n;if(n){prN=n;renderProg()}});
+
+// ---- v13: المساعد الذكي: بيحلل أرقامك الحقيقية بـ Gemini (بمفتاحك، وبس لما تسأل) ----
+let aiHist=[];
+function aiCtx(){const p=prof(),E=smartEst(),T=trendSeries(),L=[],cnt={};
+  for(let i=27;i>=0;i--){const k=key(addD(today(),-i)),x=day(k);if(!x)continue;const m=dayMac(x);
+    L.push([k.slice(5),Math.round(dayIn(x)),Math.round(plan(x).T),Math.round(m.p),Math.round(m.c),Math.round(m.f),Math.round(dayFib(x).s),Math.round(exSum(x)),x.sl?+(x.sl.min/60).toFixed(1):'-',x.water?Math.round(x.water/250):0,x.rest?'راحة':''].join(','));
+    if(i<7)for(const it of x.items||[])cnt[vBase(it.name)]=(cnt[vBase(it.name)]||0)+1}
+  const t0=T.find(x=>x.k===key(addD(today(),-28)))||T[0],t1=T[T.length-1],B=bdy().list.slice(-3),G=trn().log.slice(-6),gl=p.goal||{};
+  return ['البروفايل: '+(p.sex==='f'?'أنثى':'ذكر')+'، '+p.age+' سنة، '+p.h+' سم، وزن '+p.w+' كجم، نشاط '+p.act+'، العجز المطلوب '+p.def+'، بروتين '+p.pro+' جم/كيلو'+(p.mode?'، نوع الهدف '+({cut:'نزول دهون',recomp:'ريكومب',keep:'تثبيت'}[p.mode]):'')+(gl.w?'، الوزن المستهدف '+gl.w+(gl.date?' قبل '+gl.date:''):''),
+    'الحرق: بالمعادلة '+E.formula+'، الفعلي التقديري '+E.est+' (ثقة '+Math.round(E.conf*100)+'%، من '+E.nl+' يوم أكل و'+E.wn+' وزنات)'+(p.smart?'، الهدف الذكي مفعّل على '+p.smart.base:''),
+    'الوزن المتوسط: '+(t1?t1.t+' كجم':'مفيش')+(t0&&t1&&t0!==t1?'، اتغيّر '+(t1.t-t0.t).toFixed(1)+' كجم من '+t0.k:''),
+    B.length?'قياسات الجسم: '+B.map(x=>x.d+' وسط '+(x.waist||'-')+' دهون '+(bfOf(x)??'-')+'%').join(' | '):'مفيش قياسات جسم',
+    G.length?'آخر تمارين الحديد: '+G.map(x=>x.d+' '+x.name+' '+Math.round(sesVol(x))+'كجم حجم').join(' | '):'مفيش تمارين حديد مسجلة',
+    'أكتر أكل الأسبوع ده: '+(Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,12).map(([n,c])=>n+'×'+c).join('، ')||'مفيش'),
+    'آخر 28 يوم (الشهر-اليوم،أكل،هدف،بروتين،كارب،دهون،ألياف،حرق رياضة،نوم بالساعة،كوبايات مية،راحة):\n'+(L.join('\n')||'مفيش تسجيل'),
+    'النهارده: فاضل '+Math.round(todayLeft())+' سعر من الهدف'].join('\n')}
+const AI_SCHEMA={type:'OBJECT',properties:{answer:{type:'STRING'}},required:['answer']};
+function aiFmt(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').split('\n').map(l=>/^\s*[-•*]\s+/.test(l)?'<li>'+l.replace(/^\s*[-•*]\s+/,'')+'</li>':l?'<p>'+l+'</p>':'').join('').replace(/(<li>.*?<\/li>)+/g,m=>'<ul>'+m+'</ul>')}
+async function aiAsk(q){q=(q||'').trim().slice(0,500);if(!q)return;if(!GK()){$('aiA').innerHTML='<p class="warn">'+gemErr({code:'nokey'})+'</p>';return}
+  const box=$('aiA');box.insertAdjacentHTML('beforeend','<div class="aq">'+esc(q)+'</div><div class="aa" aria-busy="true">بفكّر في أرقامك…</div>');$('aiQ').value='';$('aiGo').disabled=true;
+  const el=box.lastElementChild;el.scrollIntoView({behavior:'smooth',block:'nearest'});
+  const prompt='إنت مدرب تغذية ولياقة شاطر جوه تطبيق «سعراتي». رد بالعامية المصرية بس، من غير إنجليزي، في نقاط قصيرة (أقل من 180 كلمة). اعتمد على الأرقام اللي تحت بس ومتخترعش أرقام، ولو البيانات مش كفاية قول كده واطلب يسجّل إيه. اذكر أرقام محددة من بياناته. متديش تشخيص أو أدوية؛ لو فيه حاجة طبية انصحه بالدكتور. التطبيق بيحسب الحرق والهدف بنفسه، فلو هتقترح هدف قول إنه اقتراح ووضح السبب.\n\nبيانات المستخدم:\n'+aiCtx()
+    +(aiHist.length?'\n\nالكلام اللي فات:\n'+aiHist.slice(-3).map(h=>'س: '+h.q+'\nج: '+h.a).join('\n'):'')+'\n\nالسؤال: '+q+'\n\nرجّع JSON فيه answer بس.';
+  try{const r=await gemCall([{text:prompt}],AI_SCHEMA),a=String(r?.answer||'').trim();if(!a)throw{code:'parse'};aiHist.push({q,a});el.innerHTML=aiFmt(a)}
+  catch(e){el.innerHTML='<p class="warn">'+({net:'المساعد محتاج نت. اتأكد إنك متوصل وجرّب تاني.',parse:'مقدرتش أفهم الرد، جرّب تاني.'}[e?.code]||gemErr(e))+'</p>'}
+  finally{el.removeAttribute('aria-busy');$('aiGo').disabled=false}}
+$('aiF').addEventListener('submit',e=>{e.preventDefault();aiAsk($('aiQ').value)});
+$('aiChips').addEventListener('click',e=>{const q=e.target.closest('[data-q]')?.dataset.q;if(q)aiAsk(q)});
+function renderAiBox(){$('aiNoKey').hidden=!!GK();$('aiF').hidden=$('aiChips').hidden=!GK()}
 
 
 // ---- v13: حماية البيانات: نسخ تلقائية قبل أي ترقية + ترقيات بتضيف بس ومبتمسحش ----
