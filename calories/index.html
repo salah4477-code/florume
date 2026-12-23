@@ -532,6 +532,9 @@ ol.steps{margin:6px 0 12px;padding-inline-start:20px;line-height:1.8}ol.steps a{
 .ciN{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 8px}.ciN div{background:var(--soft);border-radius:14px;padding:10px;text-align:center}.ciN span{display:block;font-size:12px;color:var(--mut)}.ciN b{font-size:20px}.ciN b.pri{color:var(--pri)}.ciN small{display:block;font-size:11.5px;color:var(--mut)}
 .ci{border:1.5px solid color-mix(in srgb,var(--pri) 45%,transparent)}
 .wq .acts input{flex:1;min-width:0}
+.ptg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.pth{padding:0;border:2px solid transparent;border-radius:14px;overflow:hidden;background:var(--soft);position:relative;aspect-ratio:3/4;min-height:0}
+.pth img{width:100%;height:100%;object-fit:cover;display:block}.pth span{position:absolute;inset-inline:0;bottom:0;font-size:12px;padding:3px;background:rgba(0,0,0,.55);color:#fff}.pth[aria-pressed=true]{border-color:var(--pri)}
+.pcmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.pcmp figure{margin:0}.pcmp img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;background:var(--soft)}.pcmp figcaption{font-size:12.5px;color:var(--mut);text-align:center;margin-top:4px}
 .setrow label{display:flex;align-items:center;gap:10px;font-weight:600}.setrow input[type=checkbox]{width:22px;height:22px;min-height:0;min-width:22px;flex:none;padding:0;margin:0;accent-color:var(--pri)}
 </style>
 <script>
@@ -776,6 +779,7 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 <div style="grid-column:1/-1"><button class="pri" type="button" id="gSave">احفظ الهدف</button></div>
 </div>
 <div id="goalOut" style="margin-top:12px"></div>
+<h3 style="margin:14px 0 6px">نوع هدفك</h3><div class="chips" id="gMode"><button type="button" data-mode="cut">نزول دهون</button><button type="button" data-mode="recomp">دهون أقل وعضل أكتر</button><button type="button" data-mode="keep">تثبيت</button></div><p class="hint" id="gModeH"></p>
 </div>
 <div class="card"><h2>متابعة الوزن</h2>
 <div id="wtChart" style="margin:6px 0 10px"></div>
@@ -785,6 +789,32 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 <p class="hint" id="wTrend" style="margin:0 0 8px"></p>
 <div id="wCmp"></div>
 <ul class="list wt" id="wList"></ul>
+</div>
+<div class="card" id="bodyBox"><h2>قياسات جسمك</h2>
+<p class="hint">الميزان لوحده مش بيقول الحقيقة كاملة: لو بتخس دهون وبتبني عضل في نفس الوقت الوزن ممكن يفضل ثابت. سجّل الوسط والرقبة كل أسبوعين والتطبيق يحسب نسبة الدهون.</p>
+<div id="bdOut"></div>
+<div id="bdCh1" style="margin:8px 0"></div><div id="bdCh2" style="margin:8px 0"></div>
+<details class="art"><summary><b>سجّل قياس جديد</b></summary>
+<form id="fBody" class="row2" novalidate>
+<div style="grid-column:1/-1"><label for="bdD">التاريخ</label><input id="bdD" type="date"></div>
+<div><label for="bd_waist">الوسط (سم)</label><input id="bd_waist" type="number" inputmode="decimal" step="any"></div>
+<div><label for="bd_neck">الرقبة (سم)</label><input id="bd_neck" type="number" inputmode="decimal" step="any"></div>
+<div id="bdHipW"><label for="bd_hip">الأرداف (سم)</label><input id="bd_hip" type="number" inputmode="decimal" step="any"></div>
+<div><label for="bd_chest">الصدر (سم)</label><input id="bd_chest" type="number" inputmode="decimal" step="any"></div>
+<div><label for="bd_arm">الدراع (سم)</label><input id="bd_arm" type="number" inputmode="decimal" step="any"></div>
+<div><label for="bd_thigh">الفخد (سم)</label><input id="bd_thigh" type="number" inputmode="decimal" step="any"></div>
+<div><label for="bd_bf">نسبة الدهون % (لو عندك من جهاز)</label><input id="bd_bf" type="number" inputmode="decimal" step="any"></div>
+<div style="grid-column:1/-1"><button class="pri" type="submit">احفظ القياس</button></div>
+</form>
+<p class="hint">الوسط عند السُّرة، والرقبة تحت تفاحة آدم، والأرداف عند أعرض حتة. الحساب بطريقة البحرية الأمريكية وفرقها عن الأجهزة حوالي ±3%، فالمهم الاتجاه مش الرقم.</p></details>
+<ul class="list" id="bdL"></ul>
+</div>
+<div class="card" id="progBox"><h2>صور التقدّم</h2>
+<p class="hint">صوّر نفسك كل أسبوعين في نفس المكان والإضاءة. الصور بتفضل على موبايلك بس، مبتتبعتش لأي حد ومبتطلعش في النسخة الاحتياطية.</p>
+<div class="chips" id="prPose"><button type="button" data-pose="f">قدّام</button><button type="button" data-pose="s">جنب</button><button type="button" data-pose="b">ضهر</button></div>
+<div class="acts"><button type="button" class="pri" id="prB1">📷 صوّر</button><button type="button" class="ghost" id="prB2">من المعرض</button></div>
+<input type="file" id="prF1" accept="image/*" capture="user" hidden><input type="file" id="prF2" accept="image/*" hidden>
+<div class="ptg" id="prG"></div><div id="prCmp"></div>
 </div>
 <div class="card"><h2>أصناف ضفتها بنفسك</h2><p class="hint">أي صنف تكتب سعراته بإيدك أو يتحسب بالذكاء الاصطناعي بيتحفظ هنا ويظهر في الاقتراحات.</p><ul class="list" id="myFoods"></ul></div>
 <div class="card"><h2>وجباتي المحفوظة</h2><p class="hint">من صفحة اليوم دوس على علامة الحفظ جنب أي وجبة، وبعد كده تضيفها كلها بدوسة واحدة.</p><ul class="list" id="tplList"></ul></div>
@@ -1464,6 +1494,7 @@ $('bRest').addEventListener('click',()=>{
   if(!inc){$('bMsg').textContent='النص ده مش نسخة احتياطية من البرنامج.';return}
   let n=0;for(const [id,v] of Object.entries(inc)){if(!/^(profile|weights|body|train|d\d{4}-\d\d-\d\d)$/.test(id)||!v||typeof v!=='object')continue;
     if(id==='profile'&&docs.profile){const a=docs.profile.foods||[],b=v.foods||[];v.foods=[...a.filter(x=>!b.some(y=>y.n===x.n&&y.u===x.u)),...b];v.pcs={...(docs.profile.pcs||{}),...(v.pcs||{})}}
+    if(id==='body'&&docs.body){const m={};for(const x of [...(docs.body.list||[]),...(v.list||[])])m[x.d]=x;v.list=Object.values(m);const ph={};for(const x of [...(docs.body.ph||[]),...(v.ph||[])])ph[x.id]=x;v.ph=Object.values(ph)}
     if(id==='weights'&&docs.weights){const m={};for(const x of [...docs.weights.list,...(v.list||[])])m[x.d]=x;v.list=Object.values(m)}
     docs[id]=JSON.parse(JSON.stringify(v));save(id);n++}
   migrate(docs);
@@ -1797,6 +1828,7 @@ function migrate(D){
   if(!D||typeof D!=='object')return{};
   if(D.profile&&typeof D.profile==='object'){if(!Array.isArray(D.profile.foods))D.profile.foods=[];if(D.profile.tpl&&!Array.isArray(D.profile.tpl))D.profile.tpl=[]}
   if(D.weights&&!Array.isArray(D.weights.list))D.weights.list=[];
+  if(D.body&&typeof D.body==='object'){if(!Array.isArray(D.body.list))D.body.list=[];if(!Array.isArray(D.body.ph))D.body.ph=[]}
   for(const [id,v] of Object.entries(D))if(/^d\d{4}-\d\d-\d\d$/.test(id)&&v&&typeof v==='object'){
     if(!Array.isArray(v.items))v.items=[];if(!Array.isArray(v.ex))v.ex=[];if(!v.date)v.date=id.slice(1)}
   return D;
@@ -2155,7 +2187,7 @@ function renderTips(){const el=$('tips');if(+cur!==+today()){el.innerHTML='';ret
   if(left>=150&&d?.items?.length){const pLow=m.p<pl.P*.7;const R=RECIPES.map((r,idx)=>({r,idx,t:recTot(r)})).filter(o=>o.t.k<=left&&o.t.k>=left*.25).sort((a,b)=>pLow?b.t.p/b.t.k-a.t.p/a.t.k:b.t.k-a.t.k).slice(0,3);
     if(R.length)T.push(['good','🍽️','فاضلك '+fmt(left)+' سعر. وصفات مناسبة'+(pLow?' وفيها بروتين عالي':'')+':<div class="chips">'+R.map(o=>'<button type="button" data-rgo="'+o.idx+'">'+o.r.n+' <small>'+fmt(o.t.k)+'</small></button>').join('')+'</div>'])}
   el.innerHTML=T.map(([c,ic,t])=>'<div class="tip '+c+'"><i aria-hidden="true">'+ic+'</i><div>'+t+'</div></div>').join('')}
-function renderAll(){applyUI();renderCoach();renderCi();renderRem();schedRem();setTimeout(shAfter,0);renderDay();markNew();renderStrip();renderQuick();renderAgain();renderStreak();renderWeek();renderMonth();renderYear();renderMe();renderWeights();renderWater();renderGoal();renderTpl();renderExd();renderTips();renderTrend();renderWMac();renderEta();if(curTab==='cmp')renderCmp();if(curTab==='rev')renderReview();if(curTab==='xp')renderXp();if(curTab==='rec')renderRecipes();drawWt()}
+function renderAll(){applyUI();renderCoach();renderCi();renderRem();schedRem();setTimeout(shAfter,0);renderDay();markNew();renderStrip();renderQuick();renderAgain();renderStreak();renderWeek();renderMonth();renderYear();renderMe();renderWeights();if(curTab==='me')renderBody();renderWater();renderGoal();renderTpl();renderExd();renderTips();renderTrend();renderWMac();renderEta();if(curTab==='cmp')renderCmp();if(curTab==='rev')renderReview();if(curTab==='xp')renderXp();if(curTab==='rec')renderRecipes();drawWt()}
 
 // ---- v12: طريقة الطبخ لكل صنف (الجلد، الشوي، القلي، الدهن) ----
 // كل اختيار بيغيّر البروتين/الكارب/الدهون لكل 100 جرام بالنسبة للصنف زي ما هو في القايمة، والسعرات بتتحسب من الفرق (4 و4 و9)
@@ -2267,9 +2299,9 @@ async function gemCall(parts,schema){const key=GK();if(!key)throw{code:'nokey'};
 const gemErr=e=>({nokey:'حط مفتاح Gemini الأول من «أنا ← تصوير الأكل».',net:'التصوير محتاج نت. اتأكد إنك متوصل وجرّب تاني.',quota:'خلصت المحاولات المجانية للمفتاح ده دلوقتي. استنى شوية أو جرّب بكرة، أو سجّل بإيدك.',key:'المفتاح مش شغال. اتأكد إنك نسخته كله صح من «أنا ← تصوير الأكل».',model:'خدمة جوجل مش متاحة دلوقتي، جرّب بعدين.',parse:'مقدرتش أفهم الرد. جرّب صورة أوضح.'}[e?.code]||'حصلت مشكلة، جرّب تاني.');
 const PH_SCHEMA={type:'OBJECT',properties:{items:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},kind:{type:'STRING',enum:['food','drink']},grams:{type:'NUMBER'},kcal:{type:'NUMBER'},protein_g:{type:'NUMBER'},carbs_g:{type:'NUMBER'},fat_g:{type:'NUMBER'}},required:['name','kind','grams','kcal','protein_g','carbs_g','fat_g']}},note:{type:'STRING'}},required:['items']};
 function phPrompt(){return 'إنت مساعد تغذية للأكل المصري. حدد كل صنف أكل أو شرب باين في الصورة. لكل صنف: name اسم الصنف بالعامية المصرية، ولو الصنف موجود في القايمة اللي تحت استخدم نفس الاسم بالظبط حرف بحرف. kind: "food" أو "drink". grams: الكمية اللي في الصورة بالجرام (وللشرب بالمللي) قدّرها من حجم الطبق والملاعق والعيش. kcal وprotein_g وcarbs_g وfat_g للكمية دي كلها. لو الأكل مشوي أو مقلي أو بجلد أو من غيره وضّح ده في الاسم لو مش في القايمة. note: جملة قصيرة بالعامية المصرية عن الطبق، أو اطلب صورة أوضح لو مش واضحة. لو فيه فرخة أو نص فرخة أو ربع، قسّمها قطع: «فراخ مشوية (صدر)» و«فراخ مشوية (ورك)» (أو روستو/مسلوقة/مقلية)، وgrams وزن اللحم من غير عضم (ربع الصدر حوالي 150 وربع الورك حوالي 130). وصدور الفراخ من غير جلد اسمها «صدور فراخ مشوية». متخترعش أصناف مش في الصورة.\nالقايمة: '+[...FOOD,...DRINK].map(x=>x[0]).join('، ')}
-async function phPrep(file){const url=URL.createObjectURL(file);
+async function phPrep(file,max=1024){const url=URL.createObjectURL(file);
   try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
-    const s=Math.min(1,1024/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));
+    const s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));
     c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)}finally{URL.revokeObjectURL(url)}}
 let phL=[];// [{on,name,kind,g,per:[k,p,c,f],src}]
 function phMatch(it){const dr=it.kind==='drink',L=dr?DRINK:FOOD,q=nrm(it.name||'');
@@ -2483,16 +2515,101 @@ function lchart(el,o){const W=el.clientWidth||340,H=o.H||190,pl=8,pt=12,pb=24,S=
   for(const s of S){if(o.bars&&s.bar){const bw=Math.max(3,(W-pl-pr)/Math.max(8,s.p.length)*.6);h+=s.p.map(x=>'<rect class="b '+s.c+'" x="'+(X(x[0])-bw/2)+'" y="'+Math.min(Y(x[1]),Y(Math.max(lo,0)))+'" width="'+bw+'" height="'+Math.abs(Y(Math.max(lo,0))-Y(x[1]))+'" rx="2"/>').join('');continue}
     if(s.line!==0&&s.p.length>1)h+='<path class="l '+s.c+'" d="'+s.p.map((x,i)=>(i?'L':'M')+X(x[0]).toFixed(1)+' '+Y(x[1]).toFixed(1)).join('')+'"/>';
     if(s.dot)h+=s.p.map(x=>'<circle class="d '+s.c+'" cx="'+X(x[0]).toFixed(1)+'" cy="'+Y(x[1]).toFixed(1)+'" r="3"/>').join('')}
-  h+='<text x="'+pr+'" y="'+(H-6)+'">'+dd(x0)+'</text><text x="'+(W-pl)+'" y="'+(H-6)+'" text-anchor="end">'+dd(x1)+'</text><line class="cur" x1="0" x2="0" y1="'+pt+'" y2="'+(H-pb)+'" hidden/></svg>';
+  h+='<text x="'+pr+'" y="'+(H-6)+'">'+dd(x0)+'</text><text x="'+(W-pl)+'" y="'+(H-6)+'" text-anchor="end">'+dd(x1)+'</text><line class="cur" x1="0" x2="0" y1="'+pt+'" y2="'+(H-pb)+'" style="display:none"/></svg>';
   h+='<div class="lk">'+S.map(s=>'<span><i class="'+s.c+'"></i>'+esc(s.n)+'</span>').join('')+'</div><div class="lctip" hidden></div>';
   el.innerHTML=h;el.classList.add('lcw');
   const sv=el.querySelector('svg'),cl=sv.querySelector('.cur'),tp=el.querySelector('.lctip');
   const show=ev=>{const r=sv.getBoundingClientRect(),t=x0+(ev.clientX-r.left-pr)/(W-pl-pr)*(x1-x0);let best=null;
     for(const s of S)for(const x of s.p){const dx=Math.abs(x[0]-t);if(!best||dx<best.dx-1)best={dx,t:x[0]}}
     if(!best)return;const vals=S.map(s=>{const x=s.p.find(y=>y[0]===best.t);return x?'<b style="color:'+({k1:'var(--pri)',k2:'var(--kc)',k3:'#7C9CF5',k4:'#E58AD6',k0:'var(--mut)'}[s.c]||'inherit')+'">'+esc(s.n)+': '+fv(x[1])+(o.u||'')+'</b>':''}).filter(Boolean);
-    const cx=X(best.t);cl.setAttribute('x1',cx);cl.setAttribute('x2',cx);cl.hidden=false;tp.hidden=false;tp.innerHTML=dd(best.t)+vals.join('');
+    const cx=X(best.t);cl.setAttribute('x1',cx);cl.setAttribute('x2',cx);cl.style.display='';tp.hidden=false;tp.innerHTML=dd(best.t)+vals.join('');
     tp.style.left=Math.min(W-tp.offsetWidth-4,Math.max(4,cx-tp.offsetWidth/2))+'px'};
-  sv.addEventListener('pointerdown',show);sv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='mouse')show(e)});sv.addEventListener('pointerleave',()=>{cl.hidden=true;tp.hidden=true})}
+  sv.addEventListener('pointerdown',show);sv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='mouse')show(e)});sv.addEventListener('pointerleave',()=>{cl.style.display='none';tp.hidden=true})}
+
+
+// ---- v13: الجسم: قياسات ونسبة دهون وصور تقدّم ونوع الهدف ----
+const bdy=()=>{const B=docs.body||{};return{list:[...(B.list||[])].sort((a,b)=>a.d<b.d?-1:1),ph:[...(B.ph||[])].sort((a,b)=>a.d<b.d?-1:1)}};
+// نسبة الدهون بطريقة البحرية الأمريكية (محيط الوسط والرقبة والطول، وللستات الوسط كمان)
+function navyBF(m,p){p=p||prof();const h=+p.h,w=+m.waist,n=+m.neck,hp=+m.hip;if(!h||!w||!n)return null;
+  let v;if(p.sex==='f'){if(!hp||w+hp-n<=0)return null;v=495/(1.29579-.35004*Math.log10(w+hp-n)+.221*Math.log10(h))-450}
+  else{if(w-n<=0)return null;v=495/(1.0324-.19077*Math.log10(w-n)+.15456*Math.log10(h))-450}
+  return v>2&&v<70?+v.toFixed(1):null}
+const bfOf=m=>m.bf!=null&&m.bf!==''?+m.bf:navyBF(m);
+// الوزن في يوم معيّن: الوزن المتوسط لو موجود، وإلا أقرب وزن قبله
+function wAt(k){const S=trendSeries(),x=S.find(y=>y.k===k);if(x)return x.t;const L=wlog().filter(y=>y.d<=k);return L.length?+L[L.length-1].w:prof().w}
+const BF_FIELDS=[['waist','الوسط (عند السُّرة)'],['neck','الرقبة'],['hip','الأرداف (أوسع حتة)'],['chest','الصدر'],['arm','الدراع (أعرض حتة)'],['thigh','الفخد']];
+function renderBody(){const B=bdy(),L=B.list,p=prof(),last=L[L.length-1];
+  $('bdD').value=$('bdD').value||key(today());
+  $('bdHipW').hidden=p.sex!=='f';
+  let h='';
+  if(last){const bf=bfOf(last),w=wAt(last.d),fm=bf!=null?w*bf/100:null,ref=L.filter(x=>x.d<=key(addD(parse(last.d),-21))).pop()||L[0];
+    h+='<div class="ciN"><div><span>نسبة الدهون</span><b>'+(bf!=null?bf+'%':'—')+'</b><small>'+(last.bf!=null&&last.bf!==''?'كتبتها بنفسك':bf!=null?'بالبحرية الأمريكية':'محتاج الوسط والرقبة')+'</small></div>'
+      +'<div><span>الكتلة الصافية</span><b>'+(fm!=null?wv(w-fm).toFixed(1):'—')+'</b><small>'+wU()+' (من غير دهون)</small></div>'
+      +'<div><span>الوسط ÷ الطول</span><b>'+(last.waist?(last.waist/p.h).toFixed(2):'—')+'</b><small>'+(last.waist?(last.waist/p.h<.5?'كويس (أقل من 0.5)':'الأحسن أقل من 0.5'):'')+'</small></div></div>';
+    if(ref&&ref!==last){const dW=+(wAt(last.d)-wAt(ref.d)).toFixed(1),dWa=last.waist&&ref.waist?+(last.waist-ref.waist).toFixed(1):null,b0=bfOf(ref),b1=bfOf(last);
+      const lean0=b0!=null?wAt(ref.d)*(1-b0/100):null,lean1=b1!=null?wAt(last.d)*(1-b1/100):null,dL=lean0!=null&&lean1!=null?+(lean1-lean0).toFixed(1):null,days=Math.round((parse(last.d)-parse(ref.d))/DAYMS);
+      let v='من '+dl(parse(ref.d))+' ('+days+' يوم): وزنك '+(dW<=0?'نزل ':'زاد ')+wv(Math.abs(dW))+' '+wU()+(dWa!=null?'، ووسطك '+(dWa<=0?'نزل ':'زاد ')+Math.abs(dWa)+' سم':'')+(dL!=null?'، والكتلة الصافية '+(dL>=0?'زادت ':'نقصت ')+wv(Math.abs(dL))+' '+wU():'')+'. ';
+      if(dWa!=null&&Math.abs(dW)<.8&&dWa<=-1)v+='<b>وزنك ثابت تقريباً بس وسطك بينزل: ده معناه إنك بتخس دهون وبتبني عضل (Recomp). الميزان لوحده مكانش هيبيّن ده.</b>';
+      else if(dWa!=null&&dW<0&&dWa>0)v+='الوزن بينزل بس الوسط مش بينزل؛ اتأكد إن البروتين كفاية وإنك بتلعب حديد عشان متخسرش عضل.';
+      else if(dWa!=null&&dW<0&&dWa<0)v+='الوزن والوسط بينزلوا مع بعض: النزول من الدهون. كمّل.';
+      h+='<p class="verdict" style="margin:8px 0">'+v+'</p>'}}
+  else h='<p class="hint">سجّل أول قياس. كل أسبوعين كفاية، الصبح قبل الأكل، والشريط مفرود من غير ما يضغط على الجلد.</p>';
+  $('bdOut').innerHTML=h;
+  const P=L.map(x=>[+parse(x.d),x]);
+  lchart($('bdCh1'),{S:[{p:P.filter(x=>x[1].waist).map(x=>[x[0],+x[1].waist]),c:'k1',dot:1,n:'الوسط'},{p:P.filter(x=>x[1].hip).map(x=>[x[0],+x[1].hip]),c:'k3',dot:1,n:'الأرداف'},{p:P.filter(x=>x[1].chest).map(x=>[x[0],+x[1].chest]),c:'k4',dot:1,n:'الصدر'}],u:' سم',d:1,empty:'سجّل قياسين على الأقل عشان يظهر الخط.'});
+  lchart($('bdCh2'),{S:[{p:P.map(x=>[x[0],bfOf(x[1])]).filter(x=>x[1]!=null),c:'k2',dot:1,n:'الدهون %'}],u:'%',d:1,empty:'نسبة الدهون هتظهر هنا لما يبقى عندك قياسين فيهم الوسط والرقبة.'});
+  $('bdL').innerHTML=[...L].reverse().map(x=>{const bf=bfOf(x);return '<li><span class="n">'+dl(parse(x.d))+'<small>'+BF_FIELDS.filter(([k])=>x[k]).map(([k,n])=>n.split(' ')[0]+' '+x[k]).join(' · ')+'</small></span>'+(bf!=null?'<span class="k">'+bf+'%</span>':'')+'<button class="x" data-bdx="'+x.d+'" aria-label="امسح قياس '+x.d+'">✕</button></li>'}).join('');
+  renderPh();renderMode()}
+$('fBody').addEventListener('submit',e=>{e.preventDefault();const d=$('bdD').value||key(today());if(parse(d)>today())return bad($('bdD'),'التاريخ مينفعش يبقى بعد النهارده.');
+  const m={d};for(const [k] of BF_FIELDS){const v=$('bd_'+k).value;if(v!==''){const n=+v;if(!(n>=10&&n<=250))return bad($('bd_'+k),'القياس بالسنتي بين 10 و250.');m[k]=n}}
+  const bf=$('bd_bf').value;if(bf!==''){if(!(+bf>=3&&+bf<=60))return bad($('bd_bf'),'نسبة الدهون بين 3 و60.');m.bf=+bf}
+  if(Object.keys(m).length<2)return bad($('bd_waist'),'اكتب قياس واحد على الأقل.');
+  const B=bdy();docs.body={...docs.body,list:[...B.list.filter(x=>x.d!==d),m],ph:B.ph};save('body');
+  $('fBody').querySelectorAll('input[type=number]').forEach(i=>i.value='');renderBody();toast('اتسجل القياس'+(navyBF(m)!=null&&m.bf==null?' · الدهون '+navyBF(m)+'%':''))});
+$('bdL').addEventListener('click',e=>{const d=e.target.closest('[data-bdx]')?.dataset.bdx;if(!d)return;const B=bdy(),old=B.list.find(x=>x.d===d);
+  docs.body={...docs.body,list:B.list.filter(x=>x.d!==d)};save('body');renderBody();
+  toast('اتمسح قياس '+dl(parse(d)),()=>{const b=bdy();docs.body={...docs.body,list:[...b.list.filter(x=>x.d!==d),old]};save('body');renderBody()})});
+
+// صور التقدم: بتتحفظ على الموبايل بس (ملفات جوه التطبيق، أو IndexedDB في المتصفح)، مش في localStorage
+let _idb;const idb=()=>_idb||(_idb=new Promise((ok,no)=>{const r=indexedDB.open('soraaty',1);r.onupgradeneeded=()=>r.result.createObjectStore('ph');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
+const idbDo=(mode,f)=>idb().then(db=>new Promise((ok,no)=>{const t=db.transaction('ph',mode),r=f(t.objectStore('ph'));t.oncomplete=()=>ok(r?.result);t.onerror=()=>no(t.error)}));
+const PHS={async put(id,u){const F=FSP();if(F)return F.writeFile({path:'photos/'+id+'.jpg',data:u.split(',')[1],directory:'DATA',recursive:true});return idbDo('readwrite',s=>s.put(u,id))},
+  async get(id){const F=FSP();if(F){const r=await F.readFile({path:'photos/'+id+'.jpg',directory:'DATA'});return 'data:image/jpeg;base64,'+r.data}return idbDo('readonly',s=>s.get(id))},
+  async del(id){const F=FSP();if(F)return F.deleteFile({path:'photos/'+id+'.jpg',directory:'DATA'}).catch(()=>{});return idbDo('readwrite',s=>s.delete(id))}};
+const POSE={f:'قدّام',s:'جنب',b:'ضهر'};let phPose='f',phSel=[];const phCache={};
+async function phSrc(id){if(phCache[id])return phCache[id];try{return phCache[id]=await PHS.get(id)}catch(e){return null}}
+async function addProg(file){if(!file)return;const id='p'+Date.now().toString(36);
+  try{const u=await phPrep(file,1280);await PHS.put(id,u);phCache[id]=u}catch(e){toast('مقدرتش أحفظ الصورة: '+(e?.message||e));return}
+  const B=bdy();docs.body={...docs.body,list:B.list,ph:[...B.ph,{id,d:key(today()),pose:phPose}]};save('body');renderPh();toast('اتحفظت صورة '+POSE[phPose])}
+$('prB1').addEventListener('click',()=>$('prF1').click());$('prB2').addEventListener('click',()=>$('prF2').click());
+$('prF1').addEventListener('change',()=>{addProg($('prF1').files[0]);$('prF1').value=''});
+$('prF2').addEventListener('change',()=>{addProg($('prF2').files[0]);$('prF2').value=''});
+$('prPose').addEventListener('click',e=>{const b=e.target.closest('[data-pose]');if(!b)return;phPose=b.dataset.pose;renderPh()});
+async function renderPh(){const P=bdy().ph.filter(x=>x.pose===phPose);
+  $('prPose').querySelectorAll('[data-pose]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pose===phPose));
+  phSel=phSel.filter(id=>P.some(x=>x.id===id));
+  $('prG').innerHTML=P.length?[...P].reverse().map(x=>'<button type="button" class="pth" data-ph="'+x.id+'" aria-pressed="'+phSel.includes(x.id)+'"><img alt="صورة '+POSE[x.pose]+' '+x.d+'" data-src="'+x.id+'"><span>'+dl(parse(x.d)).split(' ').slice(1).join(' ')+'</span></button>').join(''):'<p class="hint">لسه مفيش صور '+POSE[phPose]+'.</p>';
+  for(const im of $('prG').querySelectorAll('img[data-src]'))phSrc(im.dataset.src).then(u=>{if(u)im.src=u});
+  renderCmpPh()}
+$('prG').addEventListener('click',e=>{const id=e.target.closest('[data-ph]')?.dataset.ph;if(!id)return;phSel=phSel.includes(id)?phSel.filter(x=>x!==id):[...phSel,id].slice(-2);renderPh()});
+async function renderCmpPh(){const B=bdy().ph,S=phSel.map(id=>B.find(x=>x.id===id)).filter(Boolean).sort((a,b)=>a.d<b.d?-1:1),box=$('prCmp');
+  if(S.length<2){box.innerHTML=bdy().ph.filter(x=>x.pose===phPose).length>1?'<p class="hint">دوس على صورتين تقارن بينهم.</p>':'';return}
+  const [a,b]=S,wa=wAt(a.d),wb=wAt(b.d),ma=bdy().list.filter(x=>x.d<=a.d).pop(),mb=bdy().list.filter(x=>x.d<=b.d).pop();
+  const cap=(x,w,m)=>'<figcaption>'+dl(parse(x.d))+'<br>'+wv(w).toFixed(1)+' '+wU()+(m?.waist?' · وسط '+m.waist:'')+'</figcaption>';
+  box.innerHTML='<div class="pcmp"><figure><img data-src="'+a.id+'" alt="قبل">'+cap(a,wa,ma)+'</figure><figure><img data-src="'+b.id+'" alt="بعد">'+cap(b,wb,mb)+'</figure></div>'
+    +'<p class="hint">الفرق: '+Math.round((parse(b.d)-parse(a.d))/DAYMS)+' يوم · الوزن '+(wb<=wa?'نزل ':'زاد ')+wv(Math.abs(wb-wa)).toFixed(1)+' '+wU()+'</p><div class="acts"><button type="button" class="ghost" id="prDel">امسح الصورة الأحدث</button></div>';
+  for(const im of box.querySelectorAll('img[data-src]'))phSrc(im.dataset.src).then(u=>{if(u)im.src=u})}
+$('prCmp').addEventListener('click',async e=>{if(e.target.id!=='prDel')return;const b=e.target;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='متأكد؟ الصورة هتتمسح من الموبايل';return}
+  const B=bdy(),S=phSel.map(id=>B.ph.find(x=>x.id===id)).filter(Boolean).sort((a,b)=>a.d<b.d?-1:1),x=S[1];if(!x)return;
+  await PHS.del(x.id);delete phCache[x.id];docs.body={...docs.body,ph:B.ph.filter(y=>y.id!==x.id)};save('body');phSel=phSel.filter(y=>y!==x.id);renderPh();toast('اتمسحت الصورة')});
+
+// نوع الهدف: بيغيّر العجز والبروتين بس (نفس المعادلات)
+const MODES={cut:['نزول دهون',d=>({def:d.def>0?d.def:500}),'عجز 300–500 سعر وبروتين 2 جم/كيلو. الميزان والوسط بينزلوا.'],
+  recomp:['دهون أقل وعضل أكتر',d=>({def:200,pro:Math.max(d.pro||2,2.2)}),'عجز صغير (200) وبروتين 2.2 جم/كيلو مع تمرين حديد 3 مرات في الأسبوع. الوزن ممكن يفضل ثابت، فتابع الوسط ونسبة الدهون والصور، مش الميزان بس.'],
+  keep:['تثبيت',d=>({def:0}),'من غير عجز: الأكل على قد الحرق بالظبط.']};
+function renderMode(){const m=prof().mode||'';$('gMode').querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('gModeH').textContent=m?MODES[m][2]:'اختار نوع هدفك والتطبيق يظبطلك العجز والبروتين.'}
+$('gMode').addEventListener('click',e=>{const k=e.target.closest('[data-mode]')?.dataset.mode;if(!k)return;const old=prof(),p={...old,mode:k,...MODES[k][1](old)};docs.profile=p;save('profile');renderAll();
+  toast('هدفك: '+MODES[k][0]+' · العجز '+fmt(p.def)+' · بروتين '+p.pro,()=>{docs.profile={...prof(),mode:old.mode,def:old.def,pro:old.pro};if(!old.mode)delete docs.profile.mode;save('profile');renderAll()})});
 
 
 // ---- v13: حماية البيانات: نسخ تلقائية قبل أي ترقية + ترقيات بتضيف بس ومبتمسحش ----

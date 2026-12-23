@@ -513,6 +513,59 @@ test('الهدف الذكي: من غير بيانات كفاية مفيش اقت
   await p.done();
 });
 
+test('قياسات الجسم: نسبة الدهون بالبحرية، الكتلة الصافية، تنبيه الـ Recomp، والمسح بتراجع', async () => {
+  const ls = smartData(); ls.weights.list = [{ d: '2026-11-23', w: 90 }, { d: '2026-12-21', w: 90.2 }];
+  ls.body = { list: [{ d: '2026-11-23', waist: 96, neck: 40 }] };
+  const p = await open({ ls });
+  // رجل 178 سم، وسط 96 ورقبة 40 ⇒ 495/(1.0324−0.19077·log10(56)+0.15456·log10(178))−450
+  const exp = +(495 / (1.0324 - .19077 * Math.log10(56) + .15456 * Math.log10(178)) - 450).toFixed(1);
+  assert.equal(await p.evaluate(() => navyBF({ waist: 96, neck: 40 })), exp);
+  assert.equal(await p.evaluate(() => navyBF({ waist: 90, neck: 34, hip: 100 }, { sex: 'f', h: 165 })), +(495 / (1.29579 - .35004 * Math.log10(156) + .221 * Math.log10(165)) - 450).toFixed(1));
+  assert.equal(await p.evaluate(() => navyBF({ waist: 30, neck: 40 })), null);
+  await p.click('nav [data-t=me]'); await p.tick(500);
+  assert.ok(await p.isHidden('#bdHipW'), 'الأرداف للستات بس');
+  await p.click('#bodyBox summary'); await p.fill('#bd_waist', '93'); await p.fill('#bd_neck', '40'); await p.click('#fBody button[type=submit]'); await p.tick();
+  const B = await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1')).body.list);
+  assert.equal(B.length, 2); assert.deepEqual(B[1], { d: '2026-12-21', waist: 93, neck: 40 });
+  const t = txt(await p.textContent('#bdOut'));
+  assert.match(t, /وسطك نزل 3 سم/); assert.match(t, /Recomp/); assert.match(t, /بالبحرية الأمريكية/);
+  assert.ok(await p.$$eval('#bdCh1 circle', a => a.length) >= 2);
+  // قياس غلط
+  await p.fill('#bd_waist', '5'); await p.click('#fBody button[type=submit]'); await p.tick();
+  assert.equal(await p.getAttribute('#bd_waist', 'aria-invalid'), 'true');
+  await p.click('#bdL [data-bdx="2026-12-21"]'); await p.click('#bdL [data-bdx="2026-12-21"]'); await p.tick();
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1')).body.list.length), 1);
+  await p.click('#toastU'); await p.tick();
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1')).body.list.length), 2);
+  // نوع الهدف بيغيّر العجز والبروتين بس
+  await p.click('#gMode [data-mode=recomp]'); await p.tick();
+  let pr = await p.evaluate(() => __dbg().prof()); assert.equal(pr.mode, 'recomp'); assert.equal(pr.def, 200); assert.equal(pr.pro, 2.2);
+  assert.equal(await p.evaluate(() => plan(null).T), await p.evaluate(() => Math.max(1500, smartEst().formula - 200)));
+  await p.click('#toastU'); await p.tick(); pr = await p.evaluate(() => __dbg().prof()); assert.equal(pr.def, 500); assert.equal(pr.mode, undefined);
+  await p.done();
+});
+
+test('صور التقدّم: بتتحفظ برّه localStorage، والمقارنة بين صورتين', async () => {
+  const p = await open({ ls: { profile: PROFILE, weights: { list: [{ d: '2026-11-01', w: 95 }, { d: '2026-12-21', w: 92 }] } } });
+  await p.click('nav [data-t=me]'); await p.tick(500);
+  const png = PNG;
+  for (const d of ['2026-11-01', '2026-12-21']) {
+    await p.evaluate(d => { const t = new Date(d + 'T10:00:00'); window.__fake = t }, d);
+    await p.setInputFiles('#prF2', { name: 'a.png', mimeType: 'image/png', buffer: png });
+    await p.waitForTimeout(400); await p.tick(400);
+  }
+  const ph = await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1')).body.ph);
+  assert.equal(ph.length, 2); assert.equal(ph[0].pose, 'f'); assert.ok(!JSON.stringify(ph).includes('base64'), 'الصورة نفسها مش لازم تبقى في localStorage');
+  const stored = await p.evaluate(id => new Promise(ok => { const r = indexedDB.open('soraaty', 1); r.onsuccess = () => { const q = r.result.transaction('ph').objectStore('ph').get(id); q.onsuccess = () => ok(q.result) } }), ph[0].id);
+  assert.match(stored, /^data:image\/jpeg;base64,/);
+  await p.click('#prG [data-ph="' + ph[0].id + '"]'); await p.click('#prG [data-ph="' + ph[1].id + '"]'); await p.waitForTimeout(300); await p.tick();
+  assert.equal(await p.$$eval('#prCmp figure', a => a.length), 2);
+  assert.ok(await p.$$eval('#prCmp img', a => a.every(i => i.src.startsWith('data:image/jpeg'))));
+  await p.click('#prPose [data-pose=s]'); await p.tick();
+  assert.match(txt(await p.textContent('#prG')), /لسه مفيش صور جنب/);
+  await p.done();
+});
+
 // ===================== كل الشاشات =====================
 test('كل التبويبات بتفتح من غير أخطاء', async () => {
   const p = await open({ ls: history() });
