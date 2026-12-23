@@ -41,20 +41,27 @@ const items = p => p.$$eval('#dItems li', a => a.map(x => x.innerText.replace(/\
 test('قاعدة الأصناف كاملة ومتطابقة (747 صنف، 22 قسم)', async () => {
   const p = await open();
   const r = await p.evaluate(() => {
-    const { FOOD: F, DRINK: D, PIECE: P, CATOF: C, CATS: CA, FOODSRC } = window.__dbg();
+    const { FOOD: F0, DRINK: D0, PIECE: P0, CATOF: C0, CATS: CA0, FOODSRC, FOODX } = window.__dbg();
+    // v13: الأقسام الجديدة بتتضاف بس؛ البصمة دي للـ 747 صنف القديمة لوحدها ولازم متتغيرش
+    const XN = new Set(FOODX.flatMap(c => c.x.map(x => x[0]))), XC = new Set(FOODX.map(c => c.c));
+    const F = F0.filter(x => !XN.has(x[0])), D = D0.filter(x => !XN.has(x[0])), CA = CA0.filter(c => !XC.has(c.c));
+    const P = Object.fromEntries(Object.entries(P0).filter(([n]) => !XN.has(n))), C = Object.fromEntries(Object.entries(C0).filter(([n]) => !XN.has(n)));
     const h = s => { let x = 0; for (const ch of s) x = (x * 31 + ch.charCodeAt(0)) | 0; return x };
+    window.__x = { food: F0.length - F.length, drink: D0.length - D.length, cats: CA0.length - CA.length, gulf: CA0.find(c => c.c === 'أكل خليجي')?.x.length, intl: CA0.find(c => c.c === 'أكل عالمي')?.x.length, tail: F0.slice(0, F.length).every((x, i) => x === F[i]) };
     return { food: F.length, drink: D.length, cats: new Set(CA.map(c => c.c)).size, piece: Object.keys(P).length, catof: Object.keys(C).length,
       hF: h(JSON.stringify(F)), hD: h(JSON.stringify(D)), hP: h(JSON.stringify(Object.entries(P).sort())), hC: h(JSON.stringify(Object.entries(C).sort())), src: FOODSRC };
   });
   // لو غيّرت الأصناف عن قصد، حدّث البصمات دي بعد ما تتأكد إن مفيش صنف اتمسح
   assert.deepEqual(r, { food: 669, drink: 78, cats: 22, piece: 389, catof: 747, hF: 689637097, hD: -1061481426, hP: -1360215515, hC: -1813280129, src: 'file' });
+  // الجديد: 75 أكل (24 خليجي + 51 عالمي) و5 مشروبات، في آخر القوايم بعد القديم
+  assert.deepEqual(await p.evaluate(() => __x), { food: 75, drink: 5, cats: 3, gulf: 24, intl: 51, tail: true });
   await p.done();
 });
 
 test('لو ملف الأصناف مش موجود، النسخة اللي جوه الصفحة بتشتغل', async () => {
   const p = await open({ block: u => u.startsWith('/data/') });
   const r = await p.evaluate(() => { const d = window.__dbg(); return [d.FOOD.length + d.DRINK.length, d.FOODSRC] });
-  assert.deepEqual(r, [747, 'page']);
+  assert.deepEqual(r, [747 + 80, 'page']);
   await p.done();
 });
 
@@ -662,6 +669,55 @@ test('النوم من Health Connect: النوم الفعلي من المراح�
   assert.equal(sl.min, 430); assert.equal(sl.deep, 95); assert.equal(sl.rem, 85); assert.equal(sl.src, 'hc');
   assert.match(txt(await p.textContent('#hcSlMsg')), /اتسجل: 7 س و10 د نوم/);
   assert.equal(await p.evaluate(() => __rs.dataType), 'sleep');
+  await p.done();
+});
+
+test('الألياف: من الأصناف المعروفة، والأصناف من غير بيانات متتحسبش', async () => {
+  const ls = { profile: PROFILE, 'd2026-12-21': { date: '2026-12-21', items: [
+    { id: 'a', kind: 'food', name: 'فول مدمس', amt: 200, unit: 'g', kcal: 220, meal: 'b' },
+    { id: 'b', kind: 'food', name: 'عيش بلدي', amt: 90, unit: 'g', kcal: 225, meal: 'b' },
+    { id: 'c', kind: 'food', name: 'تفاح', amt: 150, unit: 'g', kcal: 78, meal: 's' },
+    { id: 'd', kind: 'food', name: 'صنف مش معروف', amt: 100, unit: 'g', kcal: 100, meal: 's' }], ex: [] } };
+  const p = await open({ ls });
+  // 5.5×2 + 3.5×0.9 + 2.4×1.5 = 11 + 3.15 + 3.6 = 17.75
+  assert.equal(await p.evaluate(() => +dayFib(JSON.parse(localStorage.getItem('calories.v1'))['d2026-12-21']).s.toFixed(2)), 17.75);
+  const t = txt(await p.textContent('#gFib'));
+  assert.match(t, /ألياف17\.8 \/ 2\d جم/); assert.match(t, /1 صنف من غير بيانات ألياف/);
+  assert.equal(await p.evaluate(() => fibPer('كبسة لحم')), 0.8);
+  assert.equal(await p.evaluate(() => fibPer('فراخ مشويه (صدر، من غير جلد، فحم)')), await p.evaluate(() => fibPer('فراخ مشويه')));
+  await p.done();
+});
+
+test('أكل خليجي وعالمي: في البحث والأقسام بوزن الواحدة', async () => {
+  const p = await open({ ls: { profile: PROFILE } });
+  await sheet(p); await p.click('#iName'); await p.fill('#iName', 'لقيم'); await p.tick(200);
+  assert.ok((await p.$$eval('#sug button span', a => a.map(x => x.textContent))).includes('لقيمات'));
+  assert.deepEqual(await p.evaluate(() => [__dbg().PIECE['لقيمات'], __dbg().CATOF['منسف'], __dbg().CATOF['قهوة عربية']]), [[15, 'حبة'], 'أكل عالمي', 'شاي وقهوة وأعشاب']);
+  await p.done();
+});
+
+test('وصفة من مكونات: الحسبة بالوزن بعد الطبخ، والحفظ كصنف بحصة، والتعديل', async () => {
+  const p = await open({ ls: { profile: PROFILE } });
+  await p.click('nav [data-t=me]'); await p.tick(400); await p.click('#rcBox summary');
+  await p.fill('#rcN', 'عدس البيت');
+  for (const [q, n, gm] of [['عدس نيئ', 'عدس نيئ', '250'], ['زيت زيتون', 'زيت زيتون', '20']]) {
+    await p.fill('#rcQ', q); await p.tick(400); await p.click('#rcR [data-ra="' + n + '"]'); await p.tick();
+    await p.fill('#rcL li:last-child input', gm); await p.tick(600);
+  }
+  await p.fill('#rcW', '900'); await p.fill('#rcS', '4'); await p.tick(400);
+  const kE = await p.evaluate(() => { const F = __dbg().FOOD, a = F.find(x => x[0] === 'عدس نيئ'), b = F.find(x => x[0] === 'زيت زيتون'); return a[1] * 2.5 + b[1] * .2 });
+  assert.match(txt(await p.textContent('#rcOut')), new RegExp('الوصفة كلها' + Math.round(kE).toLocaleString('en-US')));
+  assert.match(txt(await p.textContent('#rcOut')), /الوزن بعد الطبخ 900 جم بدل 270/);
+  await p.click('#rcSave'); await p.tick();
+  const f = await p.evaluate(() => __dbg().prof().foods.find(x => x.n === 'عدس البيت')), pc = await p.evaluate(() => __dbg().prof().pcs['عدس البيت']);
+  assert.equal(f.k, Math.round(kE / 9)); assert.equal(f.u, 'g'); assert.equal(f.fi, +(10.7 * 2.5 / 9).toFixed(1)); assert.deepEqual(f.rc, { ing: [['عدس نيئ', 250], ['زيت زيتون', 20]], tw: 900, sv: 4 });
+  assert.deepEqual(pc, [225, 'حصة']);
+  assert.equal(await p.evaluate(() => fibPer('عدس البيت')), f.fi);
+  // من غير اسم
+  await p.click('#rcSave'); await p.tick(); assert.equal(await p.getAttribute('#rcN', 'aria-invalid'), 'true');
+  // التعديل بيرجّع المكونات
+  await p.click('#myFoods [data-rce="عدس البيت"]'); await p.tick();
+  assert.equal(await p.inputValue('#rcN'), 'عدس البيت'); assert.equal(await p.$$eval('#rcL input', a => a.length), 2); assert.equal(await p.inputValue('#rcW'), '900');
   await p.done();
 });
 
