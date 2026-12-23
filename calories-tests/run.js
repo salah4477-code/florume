@@ -768,6 +768,15 @@ test('المساعد الذكي: بيبعت أرقامك الحقيقية من �
 });
 
 // ===================== كل الشاشات =====================
+test('الترقية من v12: كل سجل قديم زي ما هو بالظبط، ومفيش حاجة اتمسحت', async () => {
+  const old = history(); const p = await open({ ls: old });
+  for (const t of ['day', 'disc', 'rep', 'me']) { await p.click('nav [data-t=' + t + ']'); await p.tick(); }
+  const now = await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1')));
+  for (const k of Object.keys(old)) assert.deepEqual(now[k], old[k], 'اتغيّر: ' + k);
+  assert.deepEqual(JSON.parse((await p.evaluate(() => JSON.parse(localStorage.getItem('calories.baks'))))[0].data), old);
+  await p.done();
+});
+
 test('كل التبويبات بتفتح من غير أخطاء', async () => {
   const p = await open({ ls: history() });
   for (const t of ['day', 'disc', 'rep', 'me']) { await p.click('nav [data-t=' + t + ']'); await p.tick(); }
