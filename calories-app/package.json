@@ -14,6 +14,6 @@
     "@capgo/capacitor-health": "9.0.1"
   },
   "scripts": {
-    "capacitor:sync:after": "node scripts/health-android.js && node scripts/native-android.js"
+    "capacitor:sync:after": "node scripts/health-android.js && node scripts/native-android.js && node scripts/widget-android.js"
   }
 }

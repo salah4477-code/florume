@@ -541,6 +541,11 @@ ol.steps{margin:6px 0 12px;padding-inline-start:20px;line-height:1.8}ol.steps a{
 .restb{position:fixed;inset-inline:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:40;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35);overflow:hidden}
 .subnav{scrollbar-width:none;scroll-behavior:smooth}.subnav::-webkit-scrollbar{display:none}.subnav button{flex:1 0 auto;padding-inline:12px}
 .wtl{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}.wtl:empty{display:none}.wtl>div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:9px 11px;display:flex;flex-direction:column;gap:2px}.wtl span{font-size:12.5px;color:var(--mut)}.wtl b{font-size:19px}.wtl small{font-size:11.5px;color:var(--mut)}
+.mch{display:flex;flex-direction:column;gap:2px;margin:0 0 10px}.mch b{font-size:17px}.mch span{color:var(--mut);font-size:13.5px}
+.mcw{display:flex;gap:10px;align-items:flex-start;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px}.mcw>span{font-size:20px;line-height:1.3;flex:0 0 28px;text-align:center}.mcw>div{flex:1;min-width:0}.mcw b{font-size:14.5px}.mcw p{margin:3px 0 0;font-size:13.5px;line-height:1.75;color:var(--ink)}
+.mco{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px}.mcl{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-weight:600;line-height:1.6}.mcl i{color:var(--mut);font-style:normal}.mcf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}.mcf small{color:var(--mut)}
+.mcx{margin:8px 0 0;font-size:13.5px;line-height:1.75}.mcx.ok b{color:var(--good)}.mcx.no b{color:var(--bad,#e26d5c)}#mcAiW{margin-top:10px}#mcAi{margin-top:8px}
+#mealBox[hidden],#mcAiW[hidden],.mcx[hidden]{display:none}
 .restb[hidden],.gbar2[hidden],#aiF[hidden],#aiChips[hidden],#bdHipW[hidden],#gymNow[hidden],#gymIdle[hidden]{display:none}
 .restb>i{position:absolute;inset-inline-start:0;top:0;bottom:0;background:color-mix(in srgb,var(--pri) 18%,transparent);transition:width 1s linear;z-index:-1}.restb span{flex:1;font-weight:600}.restb b{font-size:20px;font-variant-numeric:tabular-nums}.restb button{min-height:38px;padding:0 10px}
 .slr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}.slr>span{font-size:14.5px;color:var(--mut)}.slr input{width:64px;min-height:42px;text-align:center;padding:0 4px}.slr .sm{margin-inline-start:auto}
@@ -670,6 +675,14 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 <div class="card" id="mealsBox"><div class="h2r"><h2>وجبات اليوم</h2><button type="button" class="ghost sm" id="mealsAdd" aria-label="أضف أكل أو شرب">+ أضف</button></div><div id="dItems"></div></div>
 <div class="card coach" id="coachCard"><div class="chd"><span class="cav" aria-hidden="true">🏃</span><div><b>المدرب</b><small id="coachSub"></small></div></div><ol class="ctl" id="coachTl" hidden></ol><div class="acts"><button type="button" class="pri" id="coachGo">كلّم المدرب</button></div></div>
 <div id="tips" aria-live="polite"></div>
+<div class="card" id="mealBox" hidden><h2>وجبتك الجاية</h2>
+<div class="mch" id="mcHead"></div>
+<div id="mcWarn"></div>
+<div id="mcOpt"></div>
+<p class="mcx ok" id="mcEat" hidden></p><p class="mcx no" id="mcNo" hidden></p>
+<div id="mcAiW" hidden><button type="button" class="ghost" id="mcAiGo" style="width:100%">✨ اعملي خطة باقي اليوم بالتفصيل (Gemini)</button><div class="aiA" id="mcAi" hidden aria-live="polite"></div></div>
+<p class="hint" id="mcAiNo" hidden style="margin:8px 0 0">عايز خطة بالتفصيل؟ حط مفتاح Gemini من «أنا ← تصوير الأكل».</p>
+</div>
 <div class="card" id="waterBox"><h2>المية</h2><div class="cups" id="cups"></div><div class="wrow"><button class="ib" id="wMinus" aria-label="شيل كوباية">−</button><button class="ib" id="wPlus" aria-label="زود كوباية">+</button><span class="hint" style="margin:0" id="wTxt"></span><span class="wgoal">الهدف<button class="ib" id="wgM" aria-label="قلل هدف المية">−</button><b id="wgV"></b><button class="ib" id="wgP" aria-label="زود هدف المية">+</button></span></div></div>
 <div class="card" id="watchBox" hidden><h2>الساعة والصحة</h2>
 <div class="hc" style="margin:0"><button type="button" class="ghost" id="wSync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l1-4h4l1 4M9 18l1 4h4l1-4M12 10v2l1.5 1"/></svg>زامن مع الساعة</button><div class="hint" id="wMsg" aria-live="polite">بيجيب لليوم المفتوح: الخطوات، النوم، النبض، الأكسجين، التمارين، الوزن ونسبة الدهون من Health Connect (Mi Fitness أو أي ساعة بتبعت له).</div></div>
@@ -763,6 +776,7 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 <div class="card"><h2>الوسط ونسبة الدهون</h2><div id="prC4"></div><div id="prC4b" style="margin-top:10px"></div></div>
 <div class="card"><h2>النوم</h2><div id="prC5"></div><p class="hint">الخط المتقطع = 7 ساعات.</p></div>
 <div class="card"><h2>الخطوات والرياضة</h2><div id="prC6"></div></div>
+<div class="card"><h2>نبض الراحة</h2><div id="prC7"></div></div>
 <p class="hint" style="margin:0 4px">دوس أو اسحب صباعك على أي رسمة تشوف رقم اليوم ده.</p>
 </section>
 
@@ -908,6 +922,7 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 <div class="setrow"><label><input type="checkbox" id="rOn_l">الغدا</label><input type="time" id="rT_l" value="15:30" aria-label="معاد تذكير الغدا"></div>
 <div class="setrow"><label><input type="checkbox" id="rOn_d">العشا</label><input type="time" id="rT_d" value="21:00" aria-label="معاد تذكير العشا"></div>
 <div class="setrow"><label><input type="checkbox" id="rOn_w">المية</label><span class="hint" style="margin:0">11 و2 و5 و8، وبيقف لما تكمّل هدفك</span></div>
+<div class="setrow"><label><input type="checkbox" id="rOn_sy">زامن الساعة والخطوات</label><input type="time" id="rT_sy" value="21:30" aria-label="معاد تذكير المزامنة"></div>
 <div class="setrow"><label><input type="checkbox" id="rOn_wt">الوزن</label><span class="hint" style="margin:0">الصبح يوم ميعاد الوزن (كل 14 يوم)</span></div>
 <p class="msg" id="remMsg" aria-live="polite"></p></div>
 <div class="card" id="setBox"><h2>الإعدادات</h2>
@@ -1342,9 +1357,11 @@ function renderStrip(){
 $('strip').addEventListener('click',e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k){cur=parse(k);renderAll()}});
 function renderStreak(){let n=0;for(let d=addD(today(),-1);met(day(key(d)));d=addD(d,-1))n++;if(met(day(key(today()))))n++;$('streak').hidden=!n;$('streakN').textContent=n+' يوم'}
 $('dBadge').addEventListener('click',e=>{const k=key(cur);if(e.target.id==='dUnl')unlocked[k]=1;if(e.target.id==='dLock')delete unlocked[k];renderDay()});
-$('dPrev').addEventListener('click',()=>{cur=addD(cur,-1);renderDay()});
-$('dNext').addEventListener('click',()=>{if(cur<today()){cur=addD(cur,1);renderDay()}});
-$('dToday').addEventListener('click',()=>{cur=today();renderDay()});
+// تغيير اليوم: كروت النوم والساعة والوجبة والألياف لازم تتحدّث مع اليوم (مش بس renderDay)
+const navDay=()=>{renderDay();renderSleep();renderWatch();renderMeal();renderFib()};
+$('dPrev').addEventListener('click',()=>{cur=addD(cur,-1);navDay()});
+$('dNext').addEventListener('click',()=>{if(cur<today()){cur=addD(cur,1);navDay()}});
+$('dToday').addEventListener('click',()=>{cur=today();navDay()});
 
 // سعرات الرياضة الزيادة عن حرق الراحة (المحسوب أصلاً في الحرق الأساسي): (MET − 1) × الوزن × الساعات
 const exK=(a,m)=>Math.max(0,a[1]-1)*prof().w*m/60;
@@ -2115,9 +2132,9 @@ $('bcW').hidden=!BC();
 
 // ---- v10: التذكيرات (أبلكيشن الأندرويد، من غير نت) ----
 const LN=()=>{const C=window.Capacitor;if(!C?.isNativePlatform?.())return null;return C.Plugins?.LocalNotifications||C.registerPlugin?.('LocalNotifications')||null};
-const REM_K=['b','l','d','w','wt'],REM_T={b:'10:00',l:'15:30',d:'21:00'};
+const REM_K=['b','l','d','w','wt','sy'],REM_T={b:'10:00',l:'15:30',d:'21:00',sy:'21:30'};
 const remCfg=()=>({on:{...(UI.rem?.on||{})},t:{...REM_T,...(UI.rem?.t||{})}});
-const REM_TXT={b:['سجّلت فطارك؟','دوسة واحدة من «أكلتها قبل كده» وتخلص.'],l:['سجّلت الغدا؟','سجّله دلوقتي وانت فاكر الكميات.'],d:['فاضل العشا','سجّل عشاك عشان حساب النهارده يطلع مظبوط.'],w:['اشرب مية 💧','كوباية دلوقتي تقرّبك من هدفك.'],wt:['ميعاد الوزن النهارده','اتوزن الصبح قبل الأكل وسجّله في «أنا».']};
+const REM_TXT={b:['سجّلت فطارك؟','دوسة واحدة من «أكلتها قبل كده» وتخلص.'],l:['سجّلت الغدا؟','سجّله دلوقتي وانت فاكر الكميات.'],d:['فاضل العشا','سجّل عشاك عشان حساب النهارده يطلع مظبوط.'],w:['اشرب مية 💧','كوباية دلوقتي تقرّبك من هدفك.'],wt:['ميعاد الوزن النهارده','اتوزن الصبح قبل الأكل وسجّله في «أنا».'],sy:['زامن الساعة ⌚','دوس «زامن مع الساعة» واكتب خطوات النهارده من الساعة.']};
 function renderRem(){const R=remCfg(),N=LN();
   REM_K.forEach(k=>{$('rOn_'+k).checked=!!R.on[k];$('rOn_'+k).disabled=!N;if(REM_T[k]){$('rT_'+k).value=R.t[k];$('rT_'+k).disabled=!N}});
   if(!N)$('remMsg').textContent='التذكيرات بتشتغل في أبلكيشن الأندرويد بس.'}
@@ -2127,6 +2144,7 @@ function remPlan(now){const R=remCfg(),L=[],t0=today();
   for(let i=0;i<7;i++){const d=addD(t0,i),x=day(key(d)),at=(h,m)=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m);
     ['b','l','d'].forEach((m,j)=>{if(!R.on[m])return;const [h,mi]=R.t[m].split(':').map(Number),a=at(h,mi);
       if(a>now&&!(x?.items||[]).some(it=>it.meal===m))L.push({id:1000+i*10+j,k:m,at:a})});
+    if(R.on.sy){const [h,mi]=R.t.sy.split(':').map(Number),a=at(h,mi);if(a>now&&!((x?.watch?.at||0)>=+a-36e5*3))L.push({id:1000+i*10+7,k:'sy',at:a})}
     if(R.on.w&&!((x?.water||0)>=waterGoal()*250))[11,14,17,20].forEach((h,j)=>{const a=at(h,0);if(a>now)L.push({id:1000+i*10+3+j,k:'w',at:a})})}
   const W=wlog(),last=W[W.length-1];
   if(R.on.wt&&last){let d=addD(parse(last.d),EVERY);if(d<t0)d=t0;let a=new Date(d.getFullYear(),d.getMonth(),d.getDate(),8,30);if(a<=now){const n=addD(t0,1);a=new Date(n.getFullYear(),n.getMonth(),n.getDate(),8,30)}
@@ -2269,12 +2287,12 @@ $('rvNext').addEventListener('click',()=>{const y=addD(today(),-1);rvEnd=addD(rv
 function renderTips(){const el=$('tips');if(+cur!==+today()){el.innerHTML='';return}
   const d=day(key(cur)),pl=plan(d),i=dayIn(d),h=new Date().getHours(),T=[],m=dayMac(d||{}),left=pl.T-i;
   if(i>pl.T*1.03)T.push(['bad','⚠️','عديت هدف النهارده بـ '+fmt(i-pl.T)+' سعر. تقدر تعوضهم بمشي سريع حوالي '+fmt((i-pl.T)/(3.3*prof().w/60))+' دقيقة.']);
-  if(h>=16&&d?.items?.length&&m.p<pl.P*.7)T.push(['warn','💪','البروتين لسه '+fmt(m.p)+' من '+fmt(pl.P)+' جم. خلي الوجبة الجاية فيها فراخ أو تونة أو بيض أو زبادي يوناني.']);
+  if(!$('mealBox')&&h>=16&&d?.items?.length&&m.p<pl.P*.7)T.push(['warn','💪','البروتين لسه '+fmt(m.p)+' من '+fmt(pl.P)+' جم. خلي الوجبة الجاية فيها فراخ أو تونة أو بيض أو زبادي يوناني.']);
   const wg=waterGoal(),cups=Math.round((d?.water||0)/250);if(h>=15&&cups<wg/2)T.push(['info','💧','شربت '+cups+' كوباية بس من '+wg+'. خد كوباية مية دلوقتي.']);
   if(left>=150&&d?.items?.length){const pLow=m.p<pl.P*.7;const R=RECIPES.map((r,idx)=>({r,idx,t:recTot(r)})).filter(o=>o.t.k<=left&&o.t.k>=left*.25).sort((a,b)=>pLow?b.t.p/b.t.k-a.t.p/a.t.k:b.t.k-a.t.k).slice(0,3);
     if(R.length)T.push(['good','🍽️','فاضلك '+fmt(left)+' سعر. وصفات مناسبة'+(pLow?' وفيها بروتين عالي':'')+':<div class="chips">'+R.map(o=>'<button type="button" data-rgo="'+o.idx+'">'+o.r.n+' <small>'+fmt(o.t.k)+'</small></button>').join('')+'</div>'])}
   el.innerHTML=T.map(([c,ic,t])=>'<div class="tip '+c+'"><i aria-hidden="true">'+ic+'</i><div>'+t+'</div></div>').join('')}
-function renderAll(){applyUI();renderCoach();renderCi();renderGymBar();if(curTab==='gym')renderGym();renderRem();schedRem();setTimeout(shAfter,0);renderDay();markNew();renderStrip();renderQuick();renderAgain();renderStreak();renderWeek();renderMonth();renderYear();renderSleep();renderWatch();renderFib();renderMe();renderWeights();if(curTab==='me')renderBody();renderWater();renderGoal();renderTpl();renderExd();renderTips();renderTrend();renderWMac();renderEta();if(curTab==='cmp')renderCmp();if(curTab==='rev')renderReview();if(curTab==='xp')renderXp();if(curTab==='prog'){renderProg();renderAiBox()}if(curTab==='rec')renderRecipes();drawWt()}
+function renderAll(){applyUI();renderCoach();renderCi();renderGymBar();if(curTab==='gym')renderGym();renderRem();schedRem();setTimeout(shAfter,0);renderDay();markNew();renderStrip();renderQuick();renderAgain();renderStreak();renderWeek();renderMonth();renderYear();renderSleep();renderWatch();renderMeal();widgetPush();renderFib();renderMe();renderWeights();if(curTab==='me')renderBody();renderWater();renderGoal();renderTpl();renderExd();renderTips();renderTrend();renderWMac();renderEta();if(curTab==='cmp')renderCmp();if(curTab==='rev')renderReview();if(curTab==='xp')renderXp();if(curTab==='prog'){renderProg();renderAiBox()}if(curTab==='rec')renderRecipes();drawWt()}
 
 // ---- v12: طريقة الطبخ لكل صنف (الجلد، الشوي، القلي، الدهن) ----
 // كل اختيار بيغيّر البروتين/الكارب/الدهون لكل 100 جرام بالنسبة للصنف زي ما هو في القايمة، والسعرات بتتحسب من الفرق (4 و4 و9)
@@ -2934,6 +2952,7 @@ function renderProg(){const b=today(),a=addD(b,-(prN-1)),pb=addD(a,-1),pa=addD(p
   lchart($('prC4'),{S:[{p:B.filter(x=>x.waist).map(x=>[+parse(x.d),+x.waist]),c:'k1',dot:1,n:'الوسط'}],u:' سم',d:1,empty:'سجّل قياسين من «أنا ← قياسات جسمك».'});
   lchart($('prC4b'),{S:[{p:B.map(x=>[+parse(x.d),bfOf(x)]).filter(x=>x[1]!=null),c:'k2',dot:1,n:'نسبة الدهون'}],u:'%',d:1,empty:'نسبة الدهون محتاجة الوسط والرقبة.'});
   lchart($('prC5'),{S:[{p:D.filter(([,x])=>x.sl).map(([t,x])=>[t,+(x.sl.min/60).toFixed(1)]),c:'k3',bar:1,n:'النوم (ساعة)'}],bars:1,zero:1,g:7,d:1,u:' س',empty:'سجّل نومك من صفحة اليوم.'});
+  renderRhr(a);
   lchart($('prC6'),{S:[{p:D.map(([t,x])=>[t,(x.ex||[]).reduce((s,e)=>s+(+e.steps||0),0)]).filter(x=>x[1]>0),c:'k2',bar:1,n:'الخطوات'},{p:D.map(([t,x])=>[t,Math.round(exSum(x))]).filter(x=>x[1]>0),c:'k1',dot:1,n:'حرق الرياضة'}],bars:1,zero:1,empty:'سجّل نشاطك أو هات الخطوات من Health Connect.'})}
 $('prN').addEventListener('click',e=>{const n=+e.target.closest('[data-n]')?.dataset.n;if(n){prN=n;renderProg()}});
 
@@ -3027,6 +3046,109 @@ function renderWatch(){const on=!!HC();$('watchBox').hidden=!on;if(!on)return;co
     else if(w.rhr<=av-3)n='نبض الراحة أقل من متوسطك ('+Math.round(av)+'): لياقتك بتتحسن أو جسمك مرتاح.'}}
   if(w?.spo2Min&&w.spo2Min<90)n+=(n?' ':'')+'الأكسجين نزل لـ'+'\u2066'+w.spo2Min+'%'+'\u2069'+'؛ لو بيتكرر أو حاسس بتعب كلّم دكتور.';
   $('wNote').textContent=n}
+
+// ---- v14: وجبتك الجاية: اقتراحات من غير نت من أكل النهارده وامبارح وأرقامك (مبتغيّرش أي معادلة) ----
+const MC_P=['صدور فراخ مشوية','تونة بالمية','بيض مسلوق','زبادي يوناني خالي الدسم','جبنة قريش','بلطي مشوي','جمبري مشوي','لحمة بقري مطبوخة','ورك فراخ مشوي من غير جلد','كبدة بقري مشوية','عدس مطبوخ','فول مدمس'];
+const MC_C=['رز أبيض مطبوخ','رز بني مطبوخ','عيش بلدي','عيش بلدي نخالة','بطاطس مسلوقة','شوفان','مكرونة أسمر مطبوخة','بطاطس في الفرن'];
+const MC_V=['سلطة خضرا','خيار','طماطم','خس','بروكلي','كوسة مشوية','جزر مسلوق','سبانخ'];
+const MC_F=['تفاح','برتقال','جوافة','فراولة','موز','بطيخ'];
+const MC_K=['موز','بطاطس مسلوقة','خيار','زبادي','بطيخ','سبانخ','طماطم','جوافة'];// غنية بالبوتاسيوم: بتساعد الجسم يطلّع المية المحبوسة
+const MC_LIGHT=new Set(['تونة بالمية','زبادي يوناني خالي الدسم','جبنة قريش','بيض مسلوق']);// تنفع سناك
+const SALTY=/مخلل|رومي|فيتا|دمياطي|إسطنبولي|جبنة بيضا|جبنة جودة|\bمش\b|فسيخ|رنجة|ملوحة|سردين|أنشوجة|لانشون|بسطرمة|سجق|هوت ?دوج|مجمد|شيبس|مملح|نودلز|إندومي|اندومي|صويا صوص|كاتشب|زيتون|مكعب|شاورما|بيتزا|برجر|فاهيتا|ناجتس|بروستد|كرسبي/;
+const SALTY_CAT=new Set(['مخللات ومعلبات ومجمدات','مصنعات لحوم وطيور','فاست فود وساندويتشات']);
+const SWEET=/حلو|كنافة|بسبوسة|جاتوه|تورتة|كيك|دونات|شوكولات|نوتيلا|عسل|مربى|سكر|غازي|كولا|بيبسي|عصير|آيس|ايس كريم|بسكويت|ويفر|كرواسون|بقلاوة|قطايف|زلابية|لقمة القاضي|أرز باللبن|رز بلبن|مهلبية|بلح/;
+const SWEET_CAT=new Set(['حلويات','آيس كريم','سناكس وشوكولاتة وبسكويت']);
+const FRIED=/مقلي|مقلية|فرايز|محمر|بانيه|طعمية|فلافل|شيبس|بروستد|كرسبي|سمبوسة|ناجتس|ودجز/;
+const isSalty=n=>SALTY.test(n)||SALTY_CAT.has(CATOF[n]);
+const isSweet=n=>SWEET.test(n)||SWEET_CAT.has(CATOF[n]);
+const isFried=n=>FRIED.test(n);
+const MC_MAIN=[['b',4,12],['l',12,18],['d',17,23]];
+const mcRow=n=>{const f=FD(n);return f&&f[1]>0?f:null};
+const r25=x=>Math.max(25,Math.round(x/25)*25);
+// كمية صنف: بالحبة لو ليه حبة معروفة (بيض…)، وإلا بالجرام مقرّبة لأقرب 25
+function mcAmt(n,gm){const pc=PIECE[n];if(pc&&pc[0]>=30&&pc[0]<=160){const c=Math.max(1,Math.round(gm/pc[0]));return{amt:c*pc[0],cnt:c,pcl:pc[1]}}return{amt:r25(gm)}}
+const mcItem=(n,gm)=>{const f=mcRow(n),a=mcAmt(n,gm);return{kind:DRINK.some(x=>x[0]===n)?'drink':'food',name:n,unit:'g',...a,kcal:Math.round(f[1]*a.amt/100),p:+(f[2]*a.amt/100).toFixed(1),c:+(f[3]*a.amt/100).toFixed(1),f:+(f[4]*a.amt/100).toFixed(1)}};
+// أصناف المستخدم المفضلة آخر 21 يوم (عشان الاقتراح يبقى من أكله هو)
+function mcFav(){const C={};for(let i=1;i<=21;i++)for(const it of day(key(addD(today(),-i)))?.items||[])if(mcRow(it.name))C[it.name]=(C[it.name]||0)+1;return C}
+function mcData(){const k=key(today()),d=day(k)||{items:[],ex:[]},y=day(key(addD(today(),-1))),pl=plan(d),m=dayMac(d),i=dayIn(d),h=new Date().getHours()+new Date().getMinutes()/60;
+  const logged=new Set((d.items||[]).map(x=>x.meal)),rest=MC_MAIN.filter(([m2,,e])=>!logged.has(m2)&&h<e),next=rest[0]?.[0]||null;
+  const R=pl.T-i,Pr=Math.max(0,pl.P-m.p),Cr=pl.C-m.c,Fr=pl.F-m.f,fib=dayFib(d).s,fibG=fibGoal(pl.T);
+  const W=rest.reduce((s,x)=>s+MEALS[x[0]][1],0)+(h<21?MEALS.s[1]:0),share=next?MEALS[next][1]/Math.max(MEALS[next][1],W):1;
+  const budget=Math.round(Math.max(0,R)*share),pT=Math.round(Pr*share);
+  const salty=it=>it.filter(x=>isSalty(x.name)).map(x=>x.name),sY=[...new Set(salty(y?.items||[]))],sT=[...new Set(salty(d.items||[]))];
+  const yPl=y?.items?.length?plan(y):null,yM=y?dayMac(y):null,carbY=yPl&&yM.c>yPl.C*1.3,yOver=yPl?dayIn(y)-yPl.T:0;
+  const W2=wlog(),T2=trendSeries(),lw=W2[W2.length-1],tr=lw&&T2.find(x=>x.k===lw.d),jump=lw&&tr&&lw.d>=key(addD(today(),-1))?+(lw.w-tr.t).toFixed(1):0;
+  const sweetT=(d.items||[]).filter(x=>isSweet(x.name)).map(x=>x.name),friedT=(d.items||[]).filter(x=>isFried(x.name)).length;
+  const sl=slOf(k),gymDone=trn().log.find(g2=>g2.d===k&&g2.end&&Date.now()-g2.end<3*36e5),gymNow=!!trn().cur,exT=exSum(d);
+  const water=Math.round((d.water||0)/250),wg=waterGoal();
+  return{k,d,pl,m,i,h,rest,next,R,Pr,Cr,Fr,fib,fibG,budget,pT,sY,sT,carbY,yOver,jump,sweetT,friedT,sl,gymDone,gymNow,exT,water,wg,carbOver:Cr<15,fatOver:Fr<8,retain:sY.length>=2||sT.length>=2||(sY.length&&carbY)||jump>=.6}}
+// تركيبة وجبة: مصدر بروتين بالكمية اللي تكمّل بروتينها، وكارب لو فيه مكان، وخضار دايماً
+function mcCombos(D){const out=[],fav=mcFav(),B=D.next?D.budget:Math.min(Math.max(0,D.R),D.h>=21?250:350);if(B<120)return out;
+  const snack=!D.next,tp=Math.max(snack?15:20,Math.min(55,D.next?D.pT:D.Pr));
+  let P=MC_P.filter(mcRow).filter(n=>!snack||MC_LIGHT.has(n)).filter(n=>!(D.fatOver&&mcRow(n)[4]>8));
+  P.sort((a,b)=>((fav[b]||0)-(fav[a]||0))||(mcRow(b)[2]/mcRow(b)[1]-mcRow(a)[2]/mcRow(a)[1]));
+  const carbOk=!D.carbOver&&!snack&&!(D.h>=21&&!D.gymDone),Cs=MC_C.filter(mcRow).sort((a,b)=>(fav[b]||0)-(fav[a]||0)),Vs=(D.retain?['خيار','طماطم','سبانخ','سلطة خضرا']:MC_V).filter(mcRow);
+  for(const pn of P){if(out.length>=2)break;const f=mcRow(pn);if(out.some(o=>o.L[0].name===pn))continue;
+    const pg=Math.min(tp/(f[2]/100),B*.6/(f[1]/100));if(pg<30)continue;const L=[mcItem(pn,pg)];let used=L[0].kcal;
+    if(!snack&&Vs.length){const v=mcItem(Vs[out.length%Vs.length],150);if(used+v.kcal<=B){L.push(v);used+=v.kcal}}
+    if(carbOk){const cn=Cs[out.length%Math.max(1,Cs.length)],cf=cn&&mcRow(cn);if(cf){const cg=Math.min((B-used)*.9/(cf[1]/100),Math.max(0,D.Cr)/(cf[3]/100));if(cg>=50){const c=mcItem(cn,cg);if(used+c.kcal<=B*1.1){L.push(c);used+=c.kcal}}}}
+    if(D.retain&&mcRow('موز')&&used+90<=B&&!L.some(x=>x.name==='موز'))L.push(mcItem('موز',100));
+    else if(snack&&D.fib<D.fibG*.6){const fr=MC_F.filter(mcRow)[out.length%4];if(fr&&used+70<=B)L.push(mcItem(fr,150))}
+    out.push({L,k:L.reduce((s,x)=>s+x.kcal,0),p:L.reduce((s,x)=>s+x.p,0)})}
+  return out}
+// النصايح: «كُل» و«متاكلش» و«خلي بالك»
+function mcAdvice(D){const eat=[],no=[],warn=[],nm=a=>a.slice(0,3).map(esc).join('، ');
+  if(D.retain){const why=D.sY.length?'أكل امبارح فيه ملح عالي ('+nm(D.sY)+')':D.sT.length?'أكل النهارده فيه ملح عالي ('+nm(D.sT)+')':D.carbY?'امبارح كارب أكتر من هدفك بكتير':'وزنك زاد فجأة';
+    warn.push(['💧','حبس مية',why+(D.carbY&&D.sY.length?' والكارب كان عالي':'')+'، وده بيخلّي الجسم يحبس مية'+(D.jump>=.6?' (الميزان أعلى من متوسطك بـ'+wS(D.jump)+')':'')+'. ده مية مش دهون، وهتنزل في يوم أو اتنين لو: شربت '+Math.max(D.wg,10)+' كوبايات النهارده (فاضل '+Math.max(0,Math.max(D.wg,10)-D.water)+')، وكلت أكل فيه بوتاسيوم ('+MC_K.filter(mcRow).slice(0,4).join('، ')+')، وقللت الملح.']);
+    no.push('المخلل والجبنة الرومي والقديمة واللانشون والشيبسي والأكل الجاهز (فيهم ملح كتير)');eat.push('خيار وطماطم وموز وزبادي (بيطلّعوا المية)')}
+  if(D.R<=0&&D.i>0){const over=-D.R;warn.push(['⚠️','عديت هدفك','عديت هدف النهارده بـ'+fmt(over)+' سعر. متجوّعش نفسك: لو جعت، خليها خضار وبروتين خفيف أقل من 200 سعر'+(over>=200?'، ولو عايز توزّع الزيادة نقّص '+fmt(Math.min(300,Math.round(over/2)))+' سعر من كل يوم من اليومين الجايين':'')+'.']);
+    no.push('أي حاجة فيها رز أو عيش أو حلو باقي النهارده')}
+  if(D.carbOver&&D.R>0){no.push('رز ومكرونة وعيش وبطاطس في الوجبة الجاية (الكارب قرب يخلص: فاضل '+fmt(Math.max(0,D.Cr))+' جم)');eat.push('بروتين وخضار بس')}
+  if(D.fatOver&&D.R>0){no.push('المقلي والسمنة والزيت الكتير (الدهون فاضل منها '+fmt(Math.max(0,D.Fr))+' جم)');eat.push('مشوي أو مسلوق')}
+  if(D.sweetT.length){warn.push(['🍬','أكلت سكريات','أكلت '+nm(D.sweetT)+'. السكر بيجوّع بسرعة، فخلي الوجبة الجاية بروتين وألياف ومتاخدش حلو تاني النهارده.']);no.push('حلو أو عصير أو مشروب غازي تاني النهارده')}
+  if(D.friedT>=2&&!D.fatOver)no.push('مقلي تاني النهارده (كلت '+D.friedT+' أصناف مقلية)');
+  if(D.sl&&D.sl.min<360)warn.push(['😴','نومك قليل','نمت '+hmTxt(D.sl.min)+' بس، وقلة النوم بتزوّد الجوع والرغبة في الحلو. خلي كل وجبة فيها بروتين وخضار، وكوباية مية قبل الأكل.']);
+  if(D.gymDone)warn.push(['💪','بعد التمرين','خلصت تمرين «'+esc(D.gymDone.name)+'». الوجبة الجاية لازم فيها '+Math.max(30,Math.min(45,Math.round(prof().w*.4)))+' جم بروتين على الأقل وشوية كارب عشان العضل يتعافى.']);
+  else if(D.gymNow)warn.push(['🏋️','إنت في تمرين','كمّل تمرينك، وكُل بعده بساعة بالكتير وجبة فيها بروتين وكارب.']);
+  if(D.Pr>=45&&D.rest.length<=1&&D.h>=15)warn.push(['🥩','البروتين متأخر','فاضلك '+fmt(D.Pr)+' جم بروتين و'+(D.rest.length?'وجبة واحدة':'مفيش وجبات')+'. ضيف سناك بروتين (زبادي يوناني أو تونة أو بياض بيض) غير الوجبة.']);
+  if(D.h>=15&&D.fib<D.fibG*.5)eat.push('طبق سلطة كبير أو فاكهة (الألياف '+fmt(D.fib)+' من '+D.fibG+' جم)');
+  if(D.h>=21&&D.budget>500)warn.push(['🌙','الوقت متأخر','فاضلك سعرات كتير بس الوقت متأخر. كل نص الكمية بس، مفيش مشكلة تسيب الباقي.']);
+  if(D.yOver>=400&&!D.retain)warn.push(['📅','امبارح','امبارح عديت هدفك بـ'+fmt(D.yOver)+'. النهارده كمّل على هدفك عادي من غير تجويع، ده بيعوّض أحسن من إنك تقطع الأكل.']);
+  return{eat:[...new Set(eat)],no:[...new Set(no)],warn}}
+let mcCur=[];
+function renderMeal(){const box=$('mealBox');if(+cur!==+today()){box.hidden=true;return}box.hidden=false;
+  const D=mcData(),A=mcAdvice(D),C=mcCur=mcCombos(D),nx=D.next?MEALS[D.next][0]:(D.R>0&&D.h<23?'سناك':null);
+  $('mcHead').innerHTML=nx?'<b>'+(D.next?'الوجبة الجاية: '+nx:'لو جعت: سناك')+'</b><span>'+(D.next?'في حدود '+fmt(D.budget)+' سعر و'+fmt(Math.max(0,D.pT))+' جم بروتين':'في حدود '+fmt(Math.min(Math.max(0,D.R),D.h>=21?250:350))+' سعر')+'</span>':'<b>خلّصت أكل النهارده</b><span>'+(D.R>0?'فاضلك '+fmt(D.R)+' سعر، ومفيش مشكلة تسيبهم.':'')+'</span>';
+  $('mcWarn').innerHTML=A.warn.map(([ic,t,x])=>'<div class="mcw"><span aria-hidden="true">'+ic+'</span><div><b>'+t+'</b><p>'+x+'</p></div></div>').join('');
+  $('mcOpt').innerHTML=C.map((o,i)=>'<div class="mco"><div class="mcl">'+o.L.map(x=>'<span>'+(x.cnt?g2(x.cnt)+' '+esc(x.pcl):fmt(x.amt)+' جم')+' '+esc(x.name)+'</span>').join('<i>+</i>')+'</div><div class="mcf"><small>'+fmt(o.k)+' سعر · '+fmt(o.p)+' جم بروتين</small><button type="button" class="ghost sm" data-mc="'+i+'">أكلتها</button></div></div>').join('')||(nx&&D.R>0?'<p class="hint" style="margin:0">الباقي قليل: لو جعت، خيارة أو طماطم أو كوباية شاي من غير سكر.</p>':'');
+  $('mcEat').innerHTML=A.eat.length?'<b>كُل:</b> '+A.eat.join('، '):'';$('mcEat').hidden=!A.eat.length;
+  $('mcNo').innerHTML=A.no.length?'<b>متاكلش:</b> '+A.no.join('، '):'';$('mcNo').hidden=!A.no.length;
+  $('mcAiW').hidden=!GK();$('mcAiNo').hidden=!!GK()}
+$('mcOpt').addEventListener('click',e=>{const b=e.target.closest('[data-mc]');if(!b)return;const o=mcCur[+b.dataset.mc];if(!o)return;
+  const k=key(today()),d=ensure(k),D=mcData(),meal=D.next||'s',L=o.L.map(x=>({...x,id:uidGen(),meal}));d.items=[...d.items,...L];save('d'+k);renderAll();
+  toast('اتسجلت في '+MEALS[meal][0]+' ('+fmt(o.k)+' سعر)',()=>{const dd=day(k);dd.items=dd.items.filter(y=>!L.some(z=>z.id===y.id));save('d'+k);renderAll()})});
+// خطة باقي اليوم من Gemini (اختياري، بمفتاح المستخدم، ولما يدوس بس)
+async function mcAi(){if(!GK())return;const el=$('mcAi'),b=$('mcAiGo');b.disabled=true;el.hidden=false;el.setAttribute('aria-busy','true');el.innerHTML='<p class="hint">بعمل خطتك…</p>';
+  const D=mcData(),A=mcAdvice(D),p=prof(),it=(D.d.items||[]).map(x=>(MEALS[x.meal]?.[0]||'سناك')+': '+x.name+' '+fmt(x.amt)+(x.unit==='ml'?' مللي':' جم')+' ('+fmt(x.kcal)+' سعر)').join('\n')||'لسه مكلش حاجة';
+  const y=(day(key(addD(today(),-1)))?.items||[]).map(x=>x.name).slice(0,25).join('، ')||'مش متسجل';
+  const prompt='إنت مدرب تغذية مصري جوه تطبيق «سعراتي». اعمل خطة لباقي النهارده بالعامية المصرية بس من غير إنجليزي، في نقاط قصيرة (أقل من 200 كلمة): لكل وجبة فاضلة اكتب أصناف مصرية عادية بكميات بالجرام أو بالعدد، وبعدين «متاكلش» و«خلي بالك». التزم بالأرقام دي ومتخترعش أرقام، ومجموع السعرات المقترحة ميعديش الباقي. متديش تشخيص أو أدوية.\n\n'
+    +'الساعة دلوقتي '+hm(new Date())+'. '+(p.sex==='f'?'ست':'راجل')+'، '+p.age+' سنة، '+p.w+' كجم.\nهدف النهارده '+fmt(D.pl.T)+' سعر، أكل '+fmt(D.i)+'، فاضل '+fmt(D.R)+'.\nالبروتين فاضل '+fmt(D.Pr)+' جم، الكارب فاضل '+fmt(D.Cr)+' جم، الدهون فاضل '+fmt(D.Fr)+' جم، الألياف '+fmt(D.fib)+' من '+D.fibG+' جم.\nالمية '+D.water+' من '+D.wg+' كوبايات. النوم امبارح: '+(D.sl?hmTxt(D.sl.min):'مش متسجل')+'. تمرين النهارده: '+(D.gymDone?D.gymDone.name:D.exT?fmt(D.exT)+' سعر رياضة':'لأ')+'.\n'
+    +'الوجبات اللي فاضلة: '+(D.rest.map(x=>MEALS[x[0]][0]).join('، ')||'مفيش، سناك بس')+'.\nأكل النهارده:\n'+it+'\nأكل امبارح: '+y+'\n'
+    +'ملاحظات التطبيق: '+(A.warn.map(w=>w[1]).join('، ')||'مفيش')+'. متاكلش: '+(A.no.join('؛ ')||'مفيش')+'.\n\nرجّع JSON فيه answer بس.';
+  try{const r=await gemCall([{text:prompt}],AI_SCHEMA),a=String(r?.answer||'').trim();if(!a)throw{code:'parse'};el.innerHTML=aiFmt(a)}
+  catch(e){el.innerHTML='<p class="warn">'+({net:'الخطة محتاجة نت. اتأكد إنك متوصل وجرّب تاني.',parse:'مقدرتش أفهم الرد، جرّب تاني.'}[e?.code]||gemErr(e))+'</p>'}
+  finally{el.removeAttribute('aria-busy');b.disabled=false}}
+$('mcAiGo').addEventListener('click',mcAi);
+// ---- v14: ويدجت الشاشة الرئيسية: بنبعتله ملخص اليوم كل ما حاجة تتغير (أندرويد بس) ----
+const WB=()=>{const C=window.Capacitor;if(!C?.isNativePlatform?.())return null;return C.Plugins?.WidgetBridge||C.registerPlugin?.('WidgetBridge')||null};
+let wbTm=0,wbLast='';
+function widgetPush(){clearTimeout(wbTm);wbTm=setTimeout(()=>{const B=WB();if(!B)return;try{const D=mcData(),A=mcAdvice(D),C=mcCombos(D);
+  const tip=A.warn[0]?A.warn[0][1]+': '+A.warn[0][2].replace(/<[^>]+>/g,'').split(/[.،]/)[0]:C[0]?'الجاية: '+C[0].L.map(x=>(x.cnt?g2(x.cnt)+' '+x.pcl:fmt(x.amt)+' جم')+' '+x.name).join(' + '):A.no[0]?'متاكلش '+A.no[0]:'';
+  const o={d:D.k,left:Math.round(D.R),T:Math.round(D.pl.T),in:Math.round(D.i),p:Math.round(D.m.p),P:Math.round(D.pl.P),water:D.water,wg:D.wg,next:D.next?MEALS[D.next][0]:'',tip:tip.slice(0,110)};
+  const s=JSON.stringify(o);if(s===wbLast)return;wbLast=s;B.update({data:s}).catch(()=>{})}catch(e){}},400)}
+// ---- v14: رسم نبض الراحة في «التقدّم» ----
+function renderRhr(a){const P=[];for(let d=new Date(a);d<=today();d=addD(d,1)){const v=day(key(d))?.watch?.rhr;if(v)P.push([+d,v])}
+  lchart($('prC7'),{S:[{p:P,c:'k3',dot:1,line:1,n:'نبض الراحة'}],u:' نبضة',empty:'دوس «زامن مع الساعة» كل يوم عشان نبض الراحة يتسجل. لو بينزل مع الوقت يبقى لياقتك بتتحسن.'})}
 
 // ---- v13: حماية البيانات: نسخ تلقائية قبل أي ترقية + ترقيات بتضيف بس ومبتمسحش ----
 const SCHEMA=2,SK='calories.schema',BK='calories.baks';

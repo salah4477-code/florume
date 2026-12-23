@@ -733,6 +733,77 @@ test('زامن مع الساعة: الخطوات اللي كتبتها بإيد�
   await p.done();
 });
 
+const IT = (name, amt, kcal, meal) => ({ id: 'i' + Math.random().toString(36).slice(2, 8), kind: 'food', name, amt, unit: 'g', kcal, meal });
+test('وجبتك الجاية: حبس مية من ملح امبارح، اقتراح الغدا بكميات، و«أكلتها» بتسجّل', async () => {
+  const ls = { profile: { ...PROFILE, w: 90 },
+    'd2026-12-20': { date: '2026-12-20', base: 2200, ex: [], items: [IT('مخلل مشكل', 100, 20, 'l'), IT('جبنة رومي قديمة', 60, 240, 'b'), IT('لانشون بقري', 60, 156, 'd')] },
+    'd2026-12-21': { date: '2026-12-21', base: 2200, ex: [], items: [IT('فول مدمس', 200, 220, 'b'), IT('عيش بلدي', 90, 240, 'b')] } };
+  const p = await open({ ls });
+  const t = txt(await p.textContent('#mealBox'));
+  assert.match(t, /الوجبة الجاية: غدا/);
+  assert.match(t, /حبس مية/); assert.match(t, /أكل امبارح فيه ملح عالي \(مخلل مشكل، جبنة رومي قديمة، لانشون بقري\)/);
+  assert.match(t, /بوتاسيوم \(موز، بطاطس مسلوقة، خيار، زبادي\)/);
+  assert.match(t, /متاكلش: المخلل والجبنة الرومي/);
+  const D = await p.evaluate(() => { const D = mcData(); return { budget: D.budget, R: D.R, pT: D.pT, retain: D.retain, n: mcCombos(D).length, C: mcCombos(D).map(o => ({ k: o.k, names: o.L.map(x => x.name) })) }; });
+  assert.equal(D.retain, true); assert.equal(D.n, 2);
+  // كل اقتراح في حدود ميزانية الوجبة، وفيه مصدر بروتين وموز (بوتاسيوم)، ومفيش أكل مالح
+  for (const o of D.C) { assert.ok(o.k <= D.budget * 1.1 + 5, JSON.stringify(o) + ' > ' + D.budget); assert.ok(o.names.some(n => /موز|خيار|طماطم|سبانخ/.test(n)), 'مفيش أكل بيطلّع المية'); assert.ok(!o.names.some(n => /مخلل|رومي|لانشون/.test(n))); }
+  const n0 = (await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1'))))['d2026-12-21'].items.length;
+  await p.click('#mcOpt [data-mc="0"]'); await p.tick();
+  const its = (await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1'))))['d2026-12-21'].items;
+  assert.equal(its.length, n0 + D.C[0].names.length); assert.ok(its.slice(n0).every(x => x.meal === 'l' && x.kcal > 0 && x.p != null));
+  assert.match(txt(await p.textContent('#mealBox')), /الوجبة الجاية: عشا/);
+  await p.done();
+});
+
+test('وجبتك الجاية: عديت الهدف، سكريات، نوم قليل، وبعد التمرين', async () => {
+  const end = +new Date('2026-12-21T12:30:00');
+  const ls = { profile: { ...PROFILE, w: 90 }, train: { log: [{ id: 'g1', d: '2026-12-21', start: end - 36e5, end, name: 'رجل', ex: [] }], rt: [] },
+    'd2026-12-21': { date: '2026-12-21', base: 2200, ex: [], sl: { min: 300, src: 'm' }, items: [IT('كنافة', 300, 1200, 'b'), IT('بيتزا مارجريتا', 600, 1500, 'l'), IT('مشروب غازي برتقال', 330, 160, 's')] } };
+  const p = await open({ ls });
+  const t = txt(await p.textContent('#mealBox'));
+  assert.match(t, /عديت هدفك/); assert.match(t, /أكلت سكريات/); assert.match(t, /نمت 5 س بس/); assert.match(t, /بعد التمرين/); assert.match(t, /خلصت تمرين «رجل»/);
+  assert.match(t, /متاكلش:.*أي حاجة فيها رز أو عيش أو حلو باقي النهارده/);
+  assert.equal(await p.$$eval('#mcOpt [data-mc]', a => a.length), 0);
+  // اليوم اللي فات: الكارت مش ظاهر
+  await p.click('#dPrev'); await p.tick();
+  assert.equal(await p.evaluate(() => { const b = document.getElementById('mealBox'); return [b.hidden, getComputedStyle(b).display, document.querySelector('#dDate,.dnav h2,#dTitle')?.textContent?.trim()?.slice(0,30)].join() }), 'true,none,الأحد 20 ديسمبر 2026');
+  assert.match(txt(await p.textContent('#sleepBox')), /./); assert.equal(await p.inputValue('#slH'), '');
+  await p.done();
+});
+
+test('وجبتك الجاية: الويدجت بيوصله ملخص اليوم، وتذكير المزامنة بيتجدول', async () => {
+  const ls = { profile: { ...PROFILE, w: 90 }, 'd2026-12-21': { date: '2026-12-21', base: 2200, ex: [], water: 1500, items: [IT('فول مدمس', 200, 220, 'b')] } };
+  const p = await open({ ls, native: '(' + nativeMock + ')(); window.Capacitor.Plugins.WidgetBridge = { update: async o => { (window.__wb = window.__wb || []).push(JSON.parse(o.data)) } };' });
+  await p.waitForTimeout(500); await p.tick();
+  const w = await p.evaluate(() => __wb[__wb.length - 1]);
+  assert.equal(w.d, '2026-12-21'); assert.equal(w.in, 220); assert.equal(w.water, 6); assert.equal(w.next, 'غدا'); assert.ok(w.left > 0 && w.T > w.left); assert.ok(w.tip.length > 5, w.tip);
+  await p.click('nav [data-t=me]'); await p.tick();
+  await p.check('#rOn_sy'); await p.tick(); await p.waitForTimeout(900); await p.tick();
+  const sy = await p.evaluate(() => __pend.filter(n => n.id % 10 === 7 && n.id >= 1000 && n.id < 1100));
+  assert.ok(sy.length >= 1); assert.equal(sy[0].title, 'زامن الساعة ⌚'); assert.equal(new Date(sy[0].schedule.at).getHours(), 21);
+  await p.done();
+});
+
+test('وجبتك الجاية: «اعملي خطة باقي اليوم» بتبعت أكل النهارده لـ Gemini بالمفتاح بس لما تدوس', async () => {
+  const ls = { profile: { ...PROFILE, w: 90 }, 'd2026-12-21': { date: '2026-12-21', base: 2200, ex: [], items: [IT('فول مدمس', 200, 220, 'b')] } };
+  const p0 = await open({ ls });
+  assert.equal(await p0.isVisible('#mcAiGo'), false); assert.ok(await p0.isVisible('#mcAiNo')); await p0.done();
+  const p = await open({ ls, ui: { ob: 1, gk: 'TESTKEY' } });
+  let req = null;
+  await p.route('https://generativelanguage.googleapis.com/**', async r => {
+    req = { key: r.request().headers()['x-goog-api-key'], body: JSON.parse(r.request().postData()) };
+    await r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ answer: '**الغدا:**\n- 150 جم فراخ مشوية\n- سلطة' }) }] } }] }) });
+  });
+  await p.tick(300); assert.equal(req, null, 'مفيش حاجة تتبعت من غير ما يدوس');
+  await p.click('#mcAiGo'); for (let i = 0; i < 20 && !(await p.$('#mcAi ul')); i++) { await p.tick(200); await p.waitForTimeout(80); }
+  assert.equal(req.key, 'TESTKEY');
+  const q = req.body.contents[0].parts[0].text;
+  assert.match(q, /بالعامية المصرية/); assert.match(q, /فطار: فول مدمس 200 جم \(220 سعر\)/); assert.match(q, /الوجبات اللي فاضلة: غدا، عشا/); assert.ok(!q.includes('TESTKEY'));
+  assert.match(txt(await p.textContent('#mcAi')), /الغدا:150 جم فراخ مشوية/);
+  await p.done();
+});
+
 test('الألياف: من الأصناف المعروفة، والأصناف من غير بيانات متتحسبش', async () => {
   const ls = { profile: PROFILE, 'd2026-12-21': { date: '2026-12-21', items: [
     { id: 'a', kind: 'food', name: 'فول مدمس', amt: 200, unit: 'g', kcal: 220, meal: 'b' },
