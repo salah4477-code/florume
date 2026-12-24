@@ -3,6 +3,7 @@
 // كل اختبار بيبدأ من صفحة جديدة وبيانات جديدة، والساعة متثبتة على 21 ديسمبر 2026 الساعة 1:30 الضهر.
 const assert = require('node:assert/strict');
 const path = require('path');
+const fs = require('fs');
 const { chromium } = require('playwright');
 const { start } = require('./server');
 
@@ -914,6 +915,133 @@ test('كل التبويبات بتفتح من غير أخطاء', async () => {
   for (const t of ['day', 'disc', 'rep', 'me']) { await p.click('nav [data-t=' + t + ']'); await p.tick(); }
   for (const s of await p.$$eval('#repSeg button', a => a.map(b => b.dataset.s))) { await p.click('nav [data-t=rep]'); await p.click('#repSeg [data-s=' + s + ']'); await p.tick(); }
   for (const s of await p.$$eval('#discSeg button', a => a.map(b => b.dataset.s))) { await p.click('nav [data-t=disc]'); await p.click('#discSeg [data-s=' + s + ']'); await p.tick(); }
+  await p.done();
+});
+
+// ===================== v15: نظام 2000 سعر =====================
+// بيانات الخطة بتتقرا من index.html نفسه (بلوك mpData) وبتتحسب هنا لوحدها في Node، مستقلة عن كود الصفحة
+const fmtN = n => Math.round(n).toLocaleString('en-US');
+const MPD = (() => { const h = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), m = h.match(/<script type="application\/json" id="mpData">([\s\S]*?)<\/script>/); return JSON.parse(m[1]); })();
+const mpSum = L => L.reduce((t, [k, g]) => { const v = MPD.ing[k].slice(4); return t.map((x, j) => x + v[j] * g / 100); }, [0, 0, 0, 0]);
+
+test('نظام 2000: الحسابات من المكونات صح، وكل وجبة في حدود 50 سعر من هدفها', async () => {
+  // قيم USDA معروفة (لكل 100 جم) للتأكد إن الجدول مقري صح
+  const chk = { eggb: [173424, 155, 12.6], chkc: [171477, 165, 31], rice: [168878, 130, 2.69], oil: [171413, 884, 0], tuna: [173709, 86, 19.4], oats: [173904, 379, 13.2] };
+  for (const [k, [id, kc, pr]] of Object.entries(chk)) { const x = MPD.ing[k]; assert.equal(x[1], id, k); assert.equal(x[4], kc, k); assert.equal(x[5], pr, k); }
+  // كل مكون ليه FDC ID من USDA وحالة (ني/مطبوخ/جاهز)، والتقديري متعلّم عليه
+  for (const [k, x] of Object.entries(MPD.ing)) { assert.ok(Number.isInteger(x[1]) && x[1] > 100000, 'FDC ID ' + k); assert.ok(x[2], 'الحالة ' + k); assert.ok(x[4] >= 0 && x[4] <= 900, k); }
+  assert.match(MPD.ing.bread[3], /تقديري/); assert.match(MPD.ing.foul[3], /تقديري/); assert.match(MPD.ing.qar[3], /تقديري/);
+  // السلطة 300-400 جم في اليوم (نصها في الغدا ونصها في العشا)
+  const salG = MPD.salad.reduce((a, x) => a + x[1], 0) * 2; assert.ok(salG >= 300 && salG <= 400, 'السلطة ' + salG);
+  // 7 اختيارات على الأقل لكل وجبة، وكل اختيار (بالسلطة للغدا والعشا) ± 50 سعر من الهدف
+  for (const s of ['b', 'l', 's', 'd']) {
+    assert.ok(MPD.m[s].length >= 7, s + ' أقل من 7');
+    for (const [id, n, L, prep] of MPD.m[s]) {
+      const t = mpSum([...L, ...(s === 'l' || s === 'd' ? MPD.salad : [])]);
+      assert.ok(Math.abs(t[0] - MPD.tg[s][0]) <= 50, n + ': ' + Math.round(t[0]) + ' مقابل ' + MPD.tg[s][0]);
+      assert.ok(prep && prep.length > 10, 'طريقة التحضير ' + n);
+      assert.ok(L.every(([k, g]) => MPD.ing[k] && g > 0), 'مكونات ' + n);
+    }
+  }
+  const p = await open({ ls: { profile: PROFILE } }); await p.evaluate(() => __glob());
+  // حساب الصفحة = الحساب المستقل هنا، لكل وجبة
+  const pg = await p.evaluate(() => { const o = {}; for (const s of MPS) for (const m of mpMeals(s)) o[m.id] = mpSlot({ id: m.id }, s); return o; });
+  for (const s of ['b', 'l', 's', 'd']) for (const [id, , L] of MPD.m[s]) {
+    const t = mpSum([...L, ...(s === 'l' || s === 'd' ? MPD.salad : [])]);
+    t.forEach((v, j) => assert.ok(Math.abs(pg[id][j] - v) < 1e-6, id + ' ' + j));
+  }
+  // تعديل الجرامات بيعيد الحساب: 200 جم رز = 2 × 130
+  assert.equal(await p.evaluate(() => mpCalc([['rice', 200]])[0]), 260);
+  await p.done();
+});
+
+test('نظام 2000: الأيام المتولّدة بين 1900 و2100 والبروتين 140+، ومن غير تكرار ممل', async () => {
+  const p = await open({ ls: { profile: PROFILE } }); await p.evaluate(() => __glob());
+  const R = await p.evaluate(() => {
+    const bad = [], rep = [];
+    for (let n = 0; n < 300; n++) { const P = mpGenDay(); const t = mpDayT(P); if (!(t[0] >= 1900 && t[0] <= 2100 && t[1] >= 140)) bad.push(t.map(Math.round)); }
+    let maxUse = 0;
+    for (let w = 0; w < 25; w++) {
+      docs.mplan = { days: {}, ing: {}, meals: [] }; mpGen(today(), 7); const D = docs.mplan.days, ks = Object.keys(D).sort();
+      for (const k of ks) { const t = mpDayT(D[k]); if (!(t[0] >= 1900 && t[0] <= 2100 && t[1] >= 140)) bad.push(k + ':' + t.map(Math.round)); }
+      for (const s of MPS) { const c = {}; ks.forEach((k, i) => { c[D[k][s].id] = (c[D[k][s].id] || 0) + 1; if (i && D[ks[i - 1]][s].id === D[k][s].id) rep.push(k + s); if (i > 1 && D[ks[i - 2]][s].id === D[k][s].id) rep.push(k + s + '2'); }); maxUse = Math.max(maxUse, ...Object.values(c)); }
+    }
+    return { bad, rep, maxUse };
+  });
+  assert.deepEqual(R.bad, [], 'أيام برّه المدى');
+  assert.deepEqual(R.rep, [], 'وجبة اتكررت في يومين ورا بعض');
+  assert.ok(R.maxUse <= 2, 'وجبة اتكررت أكتر من مرتين في الأسبوع: ' + R.maxUse);
+  await p.done();
+});
+
+test('نظام 2000: هدف ثابت (من غير تمرين ولا تعويض)، أكلتها/تراجع، بدّل، جرامات، مشتريات، ووزن أسبوعي', async () => {
+  const ls = { profile: PROFILE, weights: { list: [{ d: '2026-12-08', w: 94 }, { d: '2026-12-10', w: 93.8 }, { d: '2026-12-15', w: 93.4 }, { d: '2026-12-21', w: 93 }] },
+    'd2026-12-20': { date: '2026-12-20', base: 2300, ex: [{ id: 'e1', name: 'جري', min: 40, kcal: 450 }], items: [IT('كشري', 900, 2700, 'l')] },
+    'd2026-12-21': { date: '2026-12-21', base: 2300, ex: [{ id: 'e2', name: 'حديد', min: 60, kcal: 300 }], items: [] } };
+  const p = await open({ ls, url: 'index.html#mp' }); await p.evaluate(() => __glob());
+  // قبل التشغيل: الحساب العادي زي ما هو (التمرين بيتضاف)
+  const T0 = await p.evaluate(() => plan(day('2026-12-21')).T); assert.notEqual(T0, 2000);
+  await p.click('#mpFix'); await p.tick();
+  const pl = await p.evaluate(() => { const a = plan(day('2026-12-21')), b = plan(null); return { T: a.T, P: a.P, F: a.F, C: a.C, Tn: b.T, old: plan(day('2026-12-20')).T }; });
+  assert.deepEqual([pl.T, pl.P, pl.F, pl.C, pl.Tn], [2000, 150, 60, 215, 2000], 'الهدف الثابت ومعاه تمرين 300');
+  assert.notEqual(pl.old, 2000, 'الأيام اللي قبل التشغيل متتغيرش');
+  // امبارح زيادة 2700: النهارده لسه 2000 (من غير تعويض أو تجويع)
+  assert.match(txt(await p.textContent('#mpNow')), /0 من 2,000/);
+  // ولّد أسبوع
+  await p.click('#mpGen7'); await p.tick();
+  assert.match(txt(await p.textContent('#mpTot')), /في المدى/);
+  assert.equal(await p.$$eval('#mpDays button', a => a.filter(b => b.textContent.includes('✓')).length), 7);
+  // أكلتها: بتتسجل في اليوم العادي (المكونات + السلطة) والمتبقي بيتحدّث
+  const bk = await p.evaluate(() => mpSlot(docs.mplan.days['2026-12-21'].l, 'l'));
+  await p.click('#mpSlots [data-eat="l"]'); await p.tick();
+  const it = await p.evaluate(() => day('2026-12-21').items.filter(x => x.meal === 'l' && x.mp));
+  assert.ok(it.some(x => /سلطة/.test(x.name)));
+  assert.ok(Math.abs(it.reduce((a, x) => a + x.kcal, 0) - bk[0]) <= it.length, 'سعرات المسجل = الوجبة');
+  assert.match(txt(await p.textContent('#mpNow')), new RegExp(fmtN(Math.round(it.reduce((a, x) => a + x.kcal, 0))) + ' من 2,000'));
+  assert.equal(await p.locator('#mpSlots [data-s="l"] input').first().isDisabled(), true);
+  await p.click('#mpSlots [data-un="l"]'); await p.tick();
+  assert.equal(await p.evaluate(() => day('2026-12-21').items.filter(x => x.mp).length), 0, 'التراجع شال الأكل');
+  // بدّل: وجبة تانية قريبة
+  const id0 = await p.evaluate(() => docs.mplan.days['2026-12-21'].d.id);
+  await p.click('#mpSlots [data-sw="d"]'); await p.tick();
+  const sw = await p.evaluate(id0 => { const a = docs.mplan.days['2026-12-21'].d; return { id: a.id, d: Math.abs(mpSlot(a, 'd')[0] - mpSlot({ id: id0 }, 'd')[0]) }; }, id0);
+  assert.notEqual(sw.id, id0); assert.ok(sw.d <= 100, 'البديل بعيد في السعرات ' + sw.d);
+  // تعديل الجرامات بيعيد الحساب فوراً
+  const inp = p.locator('#mpSlots [data-s="b"] input[data-g]').first(), kk = await inp.getAttribute('data-g');
+  const before = await p.evaluate(() => mpSlot(docs.mplan.days['2026-12-21'].b, 'b')[0]);
+  await inp.fill('0'); await p.tick(800);
+  const after = await p.evaluate(() => mpSlot(docs.mplan.days['2026-12-21'].b, 'b')[0]);
+  const exp = await p.evaluate(([b, k]) => b - mpCalc([[k, mpMeal(docs.mplan.days['2026-12-21'].b.id).i.find(x => x[0] === k)[1]]])[0], [before, kk]);
+  assert.ok(Math.abs(after - exp) < 1e-6, 'الحساب بعد تعديل الجرامات');
+  assert.match(txt(await p.textContent('#mpSlots [data-s="b"] .mph')), new RegExp('\u2066?' + fmtN(Math.round(after)) + '\u2069? سعر'));
+  // مكون ووجبة من عندي
+  await p.evaluate(() => document.querySelectorAll('#s-mp details').forEach(d => d.open = true));
+  await p.fill('#mpIN', 'جبنة لايت من السوبرماركت'); await p.fill('#mpIK', '180'); await p.fill('#mpIP', '20'); await p.fill('#mpIC', '3'); await p.fill('#mpIFa', '10');
+  await p.click('#mpIF button[type=submit]'); await p.tick();
+  const ik = await p.evaluate(() => Object.keys(docs.mplan.ing)[0]); assert.ok(ik);
+  await p.fill('#mpMN', 'فطاري المعتاد'); await p.selectOption('#mpMS', 'b');
+  await p.selectOption('#mpMR .mpr select', ik); await p.fill('#mpMR .mpr input', '100');
+  await p.click('#mpMAdd'); await p.selectOption('#mpMR .mpr:nth-child(2) select', 'bread'); await p.fill('#mpMR .mpr:nth-child(2) input', '100');
+  await p.tick(); assert.match(txt(await p.textContent('#mpMT')), /442 سعر/); // 180 + 262
+  await p.click('#mpMF button[type=submit]'); await p.tick();
+  assert.equal(await p.evaluate(() => mpMeals('b').filter(m => m.n === 'فطاري المعتاد').length), 1);
+  assert.match(txt(await p.textContent('#mpMine')), /فطاري المعتاد/);
+  // قايمة المشتريات: مجموع الأسبوع
+  const shop = await p.evaluate(() => { let g = 0; for (const x of mpWeek()) { const P = docs.mplan.days[key(x)]; for (const s of MPS) { const R = mpRows(P[s]); for (const [k, gr] of [...R, ...((s === 'l' || s === 'd') && R.length ? MP.salad : [])]) if (k === 'tom') g += +gr; } } return g; });
+  assert.ok(shop > 0);
+  assert.ok(txt(await p.textContent('#mpShop')).includes('طماطمني' + (shop >= 1000 ? (+(shop / 1000).toFixed(1)).toLocaleString('en-US') + ' كجم' : fmtN(shop) + ' جم')), 'طماطم ' + shop);
+  // الوزن: متوسط كل أسبوع
+  const W = txt(await p.textContent('#mpW'));
+  const Wp = W.split('أسبوع الاتنين ').filter(Boolean); assert.equal(Wp.length, 3); assert.match(Wp[0], /^21 ديسمبر.*93 كجم$/); assert.match(Wp[1], /^14 ديسمبر.*93\.4 كجم$/); assert.match(Wp[2], /^7 ديسمبر2 وزنات93\.9 كجم$/);
+  await p.fill('#mpWI', '92.6'); await p.click('#mpWF button'); await p.tick();
+  assert.equal(await p.evaluate(() => wlog().slice(-1)[0].w), 92.6);
+  // كارت صفحة اليوم
+  await p.click('nav [data-t=day]'); await p.tick();
+  assert.match(txt(await p.textContent('#mpDay')), /نظام 2000\s*الجاية: فطار/);
+  // القفل بيرجّع الحساب القديم
+  await p.evaluate(() => { go('mp'); __glob(); }); await p.tick(); await p.click('#mpFix'); await p.tick();
+  const off = await p.evaluate(() => { const x = plan(day('2026-12-21')); return { T: x.T, out: x.out, fixed: x.fixed }; });
+  assert.equal(off.fixed, undefined); assert.equal(off.T, Math.max(1500, off.out - 500), 'رجع للمعادلة القديمة (الحرق + التمرين − العجز)');
   await p.done();
 });
 
