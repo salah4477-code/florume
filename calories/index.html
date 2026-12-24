@@ -3144,7 +3144,7 @@ const WB=()=>{const C=window.Capacitor;if(!C?.isNativePlatform?.())return null;r
 let wbTm=0,wbLast='';
 function widgetPush(){clearTimeout(wbTm);wbTm=setTimeout(()=>{const B=WB();if(!B)return;try{const D=mcData(),A=mcAdvice(D),C=mcCombos(D);
   const tip=A.warn[0]?A.warn[0][1]+': '+A.warn[0][2].replace(/<[^>]+>/g,'').split(/[.،]/)[0]:C[0]?'الجاية: '+C[0].L.map(x=>(x.cnt?g2(x.cnt)+' '+x.pcl:fmt(x.amt)+' جم')+' '+x.name).join(' + '):A.no[0]?'متاكلش '+A.no[0]:'';
-  const o={d:D.k,left:Math.round(D.R),T:Math.round(D.pl.T),in:Math.round(D.i),p:Math.round(D.m.p),P:Math.round(D.pl.P),water:D.water,wg:D.wg,next:D.next?MEALS[D.next][0]:'',tip:tip.slice(0,110)};
+  const o={d:D.k,dn:DN[today().getDay()]+' '+today().getDate(),left:Math.round(D.R),T:Math.round(D.pl.T),in:Math.round(D.i),p:Math.round(D.m.p),P:Math.round(D.pl.P),c:Math.round(D.m.c),C:Math.round(D.pl.C),f:Math.round(D.m.f),F:Math.round(D.pl.F),water:D.water,wg:D.wg,next:D.next?MEALS[D.next][0]:'',tip:tip.slice(0,110)};
   const s=JSON.stringify(o);if(s===wbLast)return;wbLast=s;B.update({data:s}).catch(()=>{})}catch(e){}},400)}
 // ---- v14: رسم نبض الراحة في «التقدّم» ----
 function renderRhr(a){const P=[];for(let d=new Date(a);d<=today();d=addD(d,1)){const v=day(key(d))?.watch?.rhr;if(v)P.push([+d,v])}
