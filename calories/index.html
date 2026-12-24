@@ -546,6 +546,7 @@ ol.steps{margin:6px 0 12px;padding-inline-start:20px;line-height:1.8}ol.steps a{
 .mco{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px}.mcl{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-weight:600;line-height:1.6}.mcl i{color:var(--mut);font-style:normal}.mcf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}.mcf small{color:var(--mut)}
 .mcx{margin:8px 0 0;font-size:13.5px;line-height:1.75}.mcx.ok b{color:var(--good)}.mcx.no b{color:var(--bad,#e26d5c)}#mcAiW{margin-top:10px}#mcAi{margin-top:8px}
 #mealBox[hidden],#mcAiW[hidden],.mcx[hidden]{display:none}
+.nat .top{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}.nat nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--card)}
 .restb[hidden],.gbar2[hidden],#aiF[hidden],#aiChips[hidden],#bdHipW[hidden],#gymNow[hidden],#gymIdle[hidden]{display:none}
 .restb>i{position:absolute;inset-inline-start:0;top:0;bottom:0;background:color-mix(in srgb,var(--pri) 18%,transparent);transition:width 1s linear;z-index:-1}.restb span{flex:1;font-weight:600}.restb b{font-size:20px;font-variant-numeric:tabular-nums}.restb button{min-height:38px;padding:0 10px}
 .slr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}.slr>span{font-size:14.5px;color:var(--mut)}.slr input{width:64px;min-height:42px;text-align:center;padding:0 4px}.slr .sm{margin-inline-start:auto}
@@ -990,6 +991,7 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 <script>
 {
 const $=s=>document.getElementById(s);
+if(window.Capacitor?.isNativePlatform?.())document.documentElement.classList.add('nat');// v14.2: من غير blur على الموبايل
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 const sgK=v=>'\u2066'+(v>0?'+':v<0?'-':'')+Math.abs(v).toLocaleString('en-US',{maximumFractionDigits:1})+'\u2069';
@@ -1277,7 +1279,8 @@ $('fAdd').addEventListener('submit',e=>{
   $('addMsg').textContent=warn?'اتسجل. خد بالك: البروتين والكارب والدهون اللي كتبتهم بيطلعوا حوالي '+fmt(est)+' سعر، والسعرات المكتوبة '+fmt(kc)+'. راجع الأرقام.':'';
   fillList();autoK();renderAll();$('iName').focus();
 });
-['input','change'].forEach(ev=>{$('iName').addEventListener(ev,autoK);$('iAmt').addEventListener(ev,autoK);$('iPc').addEventListener(ev,autoK)});
+let akT;$('iName').addEventListener('input',()=>{clearTimeout(akT);akT=setTimeout(autoK,90)});$('iName').addEventListener('change',()=>{clearTimeout(akT);autoK()});
+['input','change'].forEach(ev=>{$('iAmt').addEventListener(ev,autoK);$('iPc').addEventListener(ev,autoK)});
 $('iUnit').addEventListener('click',e=>{const u=e.target.closest('[data-u]')?.dataset.u;if(!u)return;um=u;autoK();$('iAmt').focus()});
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{
   kind=b.dataset.k;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));
@@ -1566,6 +1569,7 @@ function renderWeights(){
   $('wRem').hidden=!due;
   $('wRemT').textContent=!last?'ابدأ متابعة الوزن: اكتب وزنك النهارده في بياناتي ودوس احفظ.':'جه معاد الميزان! آخر مرة اتوزنت من '+fmt(daysSince(last.d))+' يوم.';
   $('wNextT').textContent=!last?'لسه مسجلتش وزن.':due?'معاد الوزن النهارده.':'الوزن الجاي: '+dl(addD(parse(last.d),EVERY))+' (بعد '+fmt(EVERY-daysSince(last.d))+' يوم).';
+  if(curTab!=='me')return;// v14.2: الليستة والمقارنة في «أنا» بس، وبيترسموا لما تفتحها
   // مقارنة آخر فترة: النزول المتوقع من تسجيلك مقابل الفعلي
   if(L.length>1){
     const a=L[L.length-2],b=last,s=sum(parse(a.d),addD(parse(b.d),-1)),n=daysSince(a.d)-daysSince(b.d);
@@ -2150,9 +2154,10 @@ function remPlan(now){const R=remCfg(),L=[],t0=today();
   if(R.on.wt&&last){let d=addD(parse(last.d),EVERY);if(d<t0)d=t0;let a=new Date(d.getFullYear(),d.getMonth(),d.getDate(),8,30);if(a<=now){const n=addD(t0,1);a=new Date(n.getFullYear(),n.getMonth(),n.getDate(),8,30)}
     if(!(key(a)===key(t0)&&last.d===key(t0)))L.push({id:1090,k:'wt',at:a})}
   return L}
-async function doRem(){const N=LN();if(!N)return;
+let remSig='';// v14.2: التذكيرات بتتجدول تاني في الأندرويد لما تتغير بس (كانت بتتلغي وتتعاد مع كل حفظ)
+async function doRem(){const N=LN();if(!N)return;const L0=remPlan(new Date()),sig=L0.map(n=>n.id+'@'+(+n.at)).join();if(sig===remSig)return;remSig=sig;
   try{const p=await N.getPending();const old=(p?.notifications||[]).filter(n=>+n.id>=1000&&+n.id<1100).map(n=>({id:+n.id}));if(old.length)await N.cancel({notifications:old})}catch(e){}
-  const L=remPlan(new Date());if(!L.length)return;
+  const L=L0;if(!L.length)return;
   await N.schedule({notifications:L.map(n=>({id:n.id,title:REM_TXT[n.k][0],body:REM_TXT[n.k][1],schedule:{at:n.at,allowWhileIdle:true},extra:{go:n.k==='wt'?'me':'day'}}))})}
 async function remPerm(){const N=LN();try{let p=await N.checkPermissions();if(p.display!=='granted')p=await N.requestPermissions();return p.display==='granted'}catch(e){return false}}
 $('remBox').addEventListener('change',async e=>{const id=e.target.id||'';const N=LN();if(!N)return;
@@ -2292,7 +2297,8 @@ function renderTips(){const el=$('tips');if(+cur!==+today()){el.innerHTML='';ret
   if(left>=150&&d?.items?.length){const pLow=m.p<pl.P*.7;const R=RECIPES.map((r,idx)=>({r,idx,t:recTot(r)})).filter(o=>o.t.k<=left&&o.t.k>=left*.25).sort((a,b)=>pLow?b.t.p/b.t.k-a.t.p/a.t.k:b.t.k-a.t.k).slice(0,3);
     if(R.length)T.push(['good','🍽️','فاضلك '+fmt(left)+' سعر. وصفات مناسبة'+(pLow?' وفيها بروتين عالي':'')+':<div class="chips">'+R.map(o=>'<button type="button" data-rgo="'+o.idx+'">'+o.r.n+' <small>'+fmt(o.t.k)+'</small></button>').join('')+'</div>'])}
   el.innerHTML=T.map(([c,ic,t])=>'<div class="tip '+c+'"><i aria-hidden="true">'+ic+'</i><div>'+t+'</div></div>').join('')}
-function renderAll(){applyUI();renderCoach();renderCi();renderGymBar();if(curTab==='gym')renderGym();renderRem();schedRem();setTimeout(shAfter,0);renderDay();markNew();renderStrip();renderQuick();renderAgain();renderStreak();renderWeek();renderMonth();renderYear();renderSleep();renderWatch();renderMeal();widgetPush();renderFib();renderMe();renderWeights();if(curTab==='me')renderBody();renderWater();renderGoal();renderTpl();renderExd();renderTips();renderTrend();renderWMac();renderEta();if(curTab==='cmp')renderCmp();if(curTab==='rev')renderReview();if(curTab==='xp')renderXp();if(curTab==='prog'){renderProg();renderAiBox()}if(curTab==='rec')renderRecipes();drawWt()}
+// v14.2: الرسومات والتقارير اللي في تبويبات تانية بتترسم لما التبويب يتفتح بس (go بيعمل renderAll)، عشان التسجيل يبقى أسرع
+function renderAll(){applyUI();renderCoach();renderCi();renderGymBar();if(curTab==='gym')renderGym();renderRem();schedRem();setTimeout(shAfter,0);renderDay();markNew();renderStrip();renderQuick();renderAgain();renderStreak();if(curTab==='week')renderWeek();if(curTab==='month')renderMonth();if(curTab==='year')renderYear();renderSleep();renderWatch();renderMeal();widgetPush();renderFib();renderMe();renderWeights();if(curTab==='me')renderBody();renderWater();renderGoal();renderTpl();if(curTab==='week')renderExd();renderTips();if((curTab==='me'||curTab==='cmp'))renderTrend();if(curTab==='week')renderWMac();if(curTab==='week')renderEta();if(curTab==='cmp')renderCmp();if(curTab==='rev')renderReview();if(curTab==='xp')renderXp();if(curTab==='prog'){renderProg();renderAiBox()}if(curTab==='rec')renderRecipes();if(curTab==='me'||curTab==='cmp')drawWt()}
 
 // ---- v12: طريقة الطبخ لكل صنف (الجلد، الشوي، القلي، الدهن) ----
 // كل اختيار بيغيّر البروتين/الكارب/الدهون لكل 100 جرام بالنسبة للصنف زي ما هو في القايمة، والسعرات بتتحسب من الفرق (4 و4 و9)
