@@ -181,13 +181,14 @@ test('أكلت ده تاني: بيضيف نفس الكمية، والرجوع ب
   await p.done();
 });
 
-test('المراجعة الأسبوعية والميعاد المتوقع', async () => {
-  const p = await open({ ls: history() });
-  await p.click('nav [data-t=rep]'); await p.click('#repSeg [data-s=rev]'); await p.tick();
-  assert.ok(txt(await p.textContent('#rvMain')).length > 10);
-  assert.ok(await p.isDisabled('#rvNext'));
-  assert.ok(/\d/.test(await p.innerText('#rvEta')));
-  await p.click('#rvPrev'); assert.ok(!(await p.isDisabled('#rvNext')));
+test('Health Connect: 8432 خطوة بتتسجل', async () => {
+  const p = await open({ ls: { profile: { ...PROFILE, w: 75 } }, native: nativeMock });
+  assert.ok(await p.isVisible('#hcGo'));
+  await p.click('#hcGo'); await p.tick(); await p.waitForTimeout(100); await p.tick();
+  assert.equal(await p.inputValue('#eRows input[data-f=steps]'), '8432');
+  await p.click('#eAdd'); await p.tick();
+  const ex = await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1'))['d2026-12-21'].ex);
+  assert.equal(ex[0].steps, 8432); assert.equal(ex[0].kcal, 148);
   await p.done();
 });
 
@@ -222,17 +223,6 @@ const nativeMock = cfg => {
   };
   window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { LocalNotifications: LN, BarcodeScanner: BS, Health: H } };
 };
-
-test('Health Connect: 8432 خطوة بتتسجل', async () => {
-  const p = await open({ ls: { profile: { ...PROFILE, w: 75 } }, native: nativeMock });
-  assert.ok(await p.isVisible('#hcGo'));
-  await p.click('#hcGo'); await p.tick(); await p.waitForTimeout(100); await p.tick();
-  assert.equal(await p.inputValue('#eRows input[data-f=steps]'), '8432');
-  await p.click('#eAdd'); await p.tick();
-  const ex = await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1'))['d2026-12-21'].ex);
-  assert.equal(ex[0].steps, 8432); assert.equal(ex[0].kcal, 148);
-  await p.done();
-});
 
 test('Health Connect: الوزن بيتحط في خانة الوزن', async () => {
   const p = await open({ ls: { profile: PROFILE }, native: nativeMock });
@@ -367,12 +357,6 @@ test('نص فرخة = ربع صدر + ربع ورك، كل واحد بسعرات
   assert.match(txt(await p.textContent('#iVarH')), /صدور الفراخ = لحم الصدر بس من غير جلد ولا عضم: 165 سعر و31 جم بروتين .* مقابل 190 سعر و27 جم للفرخة المخلوطة/);
   await p.fill('#iName', 'فراخ مشوية'); await p.tick(); await p.click('#iPort [data-l="ربع ورك"]'); await p.tick();
   assert.equal(await p.getAttribute('#iVar [data-vg=part][data-vi="2"]', 'aria-pressed'), 'true');
-  // الكتابة بالعربي
-  await p.click('#qtW summary'); await p.fill('#qtT', 'نص فرخة مشوية ورغيف عيش بلدي'); await p.click('#qtGo'); await p.tick();
-  await p.click('#qtAdd'); await p.tick();
-  its = (await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1'))))['d2026-12-21'].items;
-  assert.deepEqual(its.slice(2).map(x => [x.name, x.amt]), [['فراخ مشوية (صدر)', 150], ['فراخ مشوية (ورك)', 130], ['عيش بلدي', 90]]);
-  assert.match((await items(p))[0], /🍗/);
   await p.done();
 });
 
@@ -467,7 +451,7 @@ test('حماية البيانات: نسخة كاملة قبل الترقية، �
   const seed = { profile: PROFILE, weights: { list: [{ d: '2026-12-01', w: '94.5' }] }, 'd2026-12-20': { date: '2026-12-20', items: [{ id: 'a', kind: 'food', name: 'فول مدمس', amt: 200, unit: 'g', kcal: 220, meal: 'b' }], ex: [], base: 2200 } };
   const p = await open({ ls: seed });
   const st = await p.evaluate(() => ({ sch: localStorage.getItem('calories.schema'), b: JSON.parse(localStorage.getItem('calories.baks')), d: JSON.parse(localStorage.getItem('calories.v1')) }));
-  assert.equal(st.sch, '2'); assert.equal(st.b.length, 1); assert.equal(st.b[0].why, 'قبل تحديث البيانات');
+  assert.equal(st.sch, '3'); assert.equal(st.b.length, 1); assert.equal(st.b[0].why, 'قبل تحديث البيانات');
   assert.deepEqual(JSON.parse(st.b[0].data), seed, 'النسخة لازم تكون البيانات زي ما كانت بالظبط');
   assert.equal(st.d.weights.list[0].w, 94.5); assert.equal(st.d['d2026-12-20'].items[0].kcal, 220);
   await p.reload(); await p.tick(1500);
@@ -492,46 +476,6 @@ function smartData(intake = 2000) {
   }
   ls.profile.w = 93; return ls;
 }
-test('الهدف الذكي: الحرق الفعلي من الأكل والوزن، والاقتراح مبيتطبقش غير بموافقتك', async () => {
-  const p = await open({ ls: smartData() });
-  const E = await p.evaluate(() => smartEst());
-  // أكل 2000 ووزن متوسط بينزل ≈ 0.3 كجم/أسبوع ⇒ حرق أعلى من الأكل
-  assert.equal(E.nl, 21); assert.equal(E.wn, 21); assert.equal(E.conf, 1); assert.equal(E.avgIn, 2000);
-  assert.ok(E.dT < -0.5 && E.dT > -1.5, 'تغيّر الوزن المتوسط ' + E.dT);
-  assert.equal(E.est, Math.round(2000 - E.dT * 7700 / 21));
-  const before = await p.evaluate(() => plan(null).T);
-  assert.ok(await p.isVisible('#ciCard'), 'كارت المراجعة مش ظاهر');
-  assert.match(txt(await p.textContent('#ciCard')), new RegExp('حرقك الفعلي' + E.est.toLocaleString('en-US')));
-  // لسه متطبقش: الهدف زي ما هو
-  assert.equal(await p.evaluate(() => __dbg().prof().smart), undefined);
-  await p.click('#ciOk'); await p.tick();
-  const sm = await p.evaluate(() => __dbg().prof().smart);
-  assert.equal(sm.base, E.est); assert.equal(sm.at, '2026-12-21');
-  assert.equal(await p.evaluate(() => plan(null).T), Math.max(1500, E.est - 500)); assert.notEqual(before, E.est - 500);
-  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1'))['d2026-12-20'].base), 2200, 'الأيام اللي فاتت لازم متتغيرش');
-  assert.ok(await p.isHidden('#ciCard'));
-  // صفحة الحرق والرجوع للمعادلة
-  await p.click('nav [data-t=rep]'); await p.click('#repSeg [data-s=xp]'); await p.tick(500);
-  assert.equal(txt(await p.textContent('#xpEst')), E.est.toLocaleString('en-US'));
-  assert.equal(await p.$$eval('#xpWt circle', a => a.length) > 20, true);
-  await p.click('#xpOff'); await p.tick();
-  assert.equal(await p.evaluate(() => __dbg().prof().smart), undefined); assert.equal(await p.evaluate(() => plan(null).T), before);
-  await p.fill('#xpW', '92.6'); await p.click('#xpWF button'); await p.tick();
-  assert.equal(await p.evaluate(() => trendSeries().slice(-1)[0].w), 92.6);
-  await p.done();
-});
-
-test('الهدف الذكي: من غير بيانات كفاية مفيش اقتراح، والتطبيق التلقائي لو مفعّل', async () => {
-  let p = await open({ ls: { profile: PROFILE, weights: { list: [{ d: '2026-12-20', w: 93 }] } } });
-  assert.ok(await p.isHidden('#ciCard')); assert.equal(await p.evaluate(() => ciRec().ok), false);
-  await p.done();
-  p = await open({ ls: (() => { const d = smartData(); d.profile.smart = { base: 2100, at: '2026-12-10', chk: '2026-12-10' }; return d })(), ui: { ob: 1, smartAuto: true } });
-  const sm = await p.evaluate(() => __dbg().prof().smart);
-  assert.equal(sm.chk, '2026-12-21'); assert.notEqual(sm.base, 2100);
-  assert.match(txt(await p.textContent('#toastT')), /الهدف الذكي اتحدّث لوحده/);
-  await p.done();
-});
-
 test('قياسات الجسم: نسبة الدهون بالبحرية، الكتلة الصافية، تنبيه الـ Recomp، والمسح بتراجع', async () => {
   const ls = smartData(); ls.weights.list = [{ d: '2026-11-23', w: 90 }, { d: '2026-12-21', w: 90.2 }];
   ls.body = { list: [{ d: '2026-11-23', waist: 96, neck: 40 }] };
@@ -735,73 +679,17 @@ test('زامن مع الساعة: الخطوات اللي كتبتها بإيد�
 });
 
 const IT = (name, amt, kcal, meal) => ({ id: 'i' + Math.random().toString(36).slice(2, 8), kind: 'food', name, amt, unit: 'g', kcal, meal });
-test('وجبتك الجاية: حبس مية من ملح امبارح، اقتراح الغدا بكميات، و«أكلتها» بتسجّل', async () => {
-  const ls = { profile: { ...PROFILE, w: 90 },
-    'd2026-12-20': { date: '2026-12-20', base: 2200, ex: [], items: [IT('مخلل مشكل', 100, 20, 'l'), IT('جبنة رومي قديمة', 60, 240, 'b'), IT('لانشون بقري', 60, 156, 'd')] },
-    'd2026-12-21': { date: '2026-12-21', base: 2200, ex: [], items: [IT('فول مدمس', 200, 220, 'b'), IT('عيش بلدي', 90, 240, 'b')] } };
-  const p = await open({ ls });
-  const t = txt(await p.textContent('#mealBox'));
-  assert.match(t, /الوجبة الجاية: غدا/);
-  assert.match(t, /حبس مية/); assert.match(t, /أكل امبارح فيه ملح عالي \(مخلل مشكل، جبنة رومي قديمة، لانشون بقري\)/);
-  assert.match(t, /بوتاسيوم \(موز، بطاطس مسلوقة، خيار، زبادي\)/);
-  assert.match(t, /متاكلش: المخلل والجبنة الرومي/);
-  const D = await p.evaluate(() => { const D = mcData(); return { budget: D.budget, R: D.R, pT: D.pT, retain: D.retain, n: mcCombos(D).length, C: mcCombos(D).map(o => ({ k: o.k, names: o.L.map(x => x.name) })) }; });
-  assert.equal(D.retain, true); assert.equal(D.n, 2);
-  // كل اقتراح في حدود ميزانية الوجبة، وفيه مصدر بروتين وموز (بوتاسيوم)، ومفيش أكل مالح
-  for (const o of D.C) { assert.ok(o.k <= D.budget * 1.1 + 5, JSON.stringify(o) + ' > ' + D.budget); assert.ok(o.names.some(n => /موز|خيار|طماطم|سبانخ/.test(n)), 'مفيش أكل بيطلّع المية'); assert.ok(!o.names.some(n => /مخلل|رومي|لانشون/.test(n))); }
-  const n0 = (await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1'))))['d2026-12-21'].items.length;
-  await p.click('#mcOpt [data-mc="0"]'); await p.tick();
-  const its = (await p.evaluate(() => JSON.parse(localStorage.getItem('calories.v1'))))['d2026-12-21'].items;
-  assert.equal(its.length, n0 + D.C[0].names.length); assert.ok(its.slice(n0).every(x => x.meal === 'l' && x.kcal > 0 && x.p != null));
-  assert.match(txt(await p.textContent('#mealBox')), /الوجبة الجاية: عشا/);
-  await p.done();
-});
-
-test('وجبتك الجاية: عديت الهدف، سكريات، نوم قليل، وبعد التمرين', async () => {
-  const end = +new Date('2026-12-21T12:30:00');
-  const ls = { profile: { ...PROFILE, w: 90 }, train: { log: [{ id: 'g1', d: '2026-12-21', start: end - 36e5, end, name: 'رجل', ex: [] }], rt: [] },
-    'd2026-12-21': { date: '2026-12-21', base: 2200, ex: [], sl: { min: 300, src: 'm' }, items: [IT('كنافة', 300, 1200, 'b'), IT('بيتزا مارجريتا', 600, 1500, 'l'), IT('مشروب غازي برتقال', 330, 160, 's')] } };
-  const p = await open({ ls });
-  const t = txt(await p.textContent('#mealBox'));
-  assert.match(t, /عديت هدفك/); assert.match(t, /أكلت سكريات/); assert.match(t, /نمت 5 س بس/); assert.match(t, /بعد التمرين/); assert.match(t, /خلصت تمرين «رجل»/);
-  assert.match(t, /متاكلش:.*أي حاجة فيها رز أو عيش أو حلو باقي النهارده/);
-  assert.equal(await p.$$eval('#mcOpt [data-mc]', a => a.length), 0);
-  // اليوم اللي فات: الكارت مش ظاهر
-  await p.click('#dPrev'); await p.tick();
-  assert.equal(await p.evaluate(() => { const b = document.getElementById('mealBox'); return [b.hidden, getComputedStyle(b).display, document.querySelector('#dDate,.dnav h2,#dTitle')?.textContent?.trim()?.slice(0,30)].join() }), 'true,none,الأحد 20 ديسمبر 2026');
-  assert.match(txt(await p.textContent('#sleepBox')), /./); assert.equal(await p.inputValue('#slH'), '');
-  await p.done();
-});
-
-test('وجبتك الجاية: الويدجت بيوصله ملخص اليوم، وتذكير المزامنة بيتجدول', async () => {
-  const ls = { profile: { ...PROFILE, w: 90 }, 'd2026-12-21': { date: '2026-12-21', base: 2200, ex: [], water: 1500, items: [IT('فول مدمس', 200, 220, 'b')] } };
+test('الويدجت بيوصله ملخص اليوم والوجبة الجاية من نظام 2000، وتذكير المزامنة بيتجدول', async () => {
+  const ls = { profile: { ...PROFILE, w: 90 }, 'd2026-12-21': { date: '2026-12-21', base: 2200, ex: [], water: 1500, items: [{ ...IT('فول مدمس', 200, 220, 'b'), id: 'x1' }] },
+    mplan: { days: { '2026-12-21': { b: { id: 'b1', ate: ['x1'] }, l: { id: 'l1' }, s: { id: 's1' }, d: { id: 'd1' } } }, ing: {}, meals: [] } };
   const p = await open({ ls, native: '(' + nativeMock + ')(); window.Capacitor.Plugins.WidgetBridge = { update: async o => { (window.__wb = window.__wb || []).push(JSON.parse(o.data)) } };' });
   await p.waitForTimeout(500); await p.tick();
   const w = await p.evaluate(() => __wb[__wb.length - 1]);
-  assert.equal(w.d, '2026-12-21'); assert.equal(w.in, 220); assert.equal(w.water, 6); assert.equal(w.next, 'غدا'); assert.ok(w.left > 0 && w.T > w.left); assert.ok(w.tip.length > 5, w.tip);
+  assert.equal(w.d, '2026-12-21'); assert.equal(w.in, 220); assert.equal(w.water, 6); assert.equal(w.next, 'غدا'); assert.ok(w.left > 0 && w.T > w.left); assert.match(w.tip, /^الجاية: غدا: فراخ مشوية ورز وفاصوليا \(\d+ سعر\)$/);
   await p.click('nav [data-t=me]'); await p.tick();
   await p.check('#rOn_sy'); await p.tick(); await p.waitForTimeout(900); await p.tick();
   const sy = await p.evaluate(() => __pend.filter(n => n.id % 10 === 7 && n.id >= 1000 && n.id < 1100));
   assert.ok(sy.length >= 1); assert.equal(sy[0].title, 'زامن الساعة ⌚'); assert.equal(new Date(sy[0].schedule.at).getHours(), 21);
-  await p.done();
-});
-
-test('وجبتك الجاية: «اعملي خطة باقي اليوم» بتبعت أكل النهارده لـ Gemini بالمفتاح بس لما تدوس', async () => {
-  const ls = { profile: { ...PROFILE, w: 90 }, 'd2026-12-21': { date: '2026-12-21', base: 2200, ex: [], items: [IT('فول مدمس', 200, 220, 'b')] } };
-  const p0 = await open({ ls });
-  assert.equal(await p0.isVisible('#mcAiGo'), false); assert.ok(await p0.isVisible('#mcAiNo')); await p0.done();
-  const p = await open({ ls, ui: { ob: 1, gk: 'TESTKEY' } });
-  let req = null;
-  await p.route('https://generativelanguage.googleapis.com/**', async r => {
-    req = { key: r.request().headers()['x-goog-api-key'], body: JSON.parse(r.request().postData()) };
-    await r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ answer: '**الغدا:**\n- 150 جم فراخ مشوية\n- سلطة' }) }] } }] }) });
-  });
-  await p.tick(300); assert.equal(req, null, 'مفيش حاجة تتبعت من غير ما يدوس');
-  await p.click('#mcAiGo'); for (let i = 0; i < 20 && !(await p.$('#mcAi ul')); i++) { await p.tick(200); await p.waitForTimeout(80); }
-  assert.equal(req.key, 'TESTKEY');
-  const q = req.body.contents[0].parts[0].text;
-  assert.match(q, /بالعامية المصرية/); assert.match(q, /فطار: فول مدمس 200 جم \(220 سعر\)/); assert.match(q, /الوجبات اللي فاضلة: غدا، عشا/); assert.ok(!q.includes('TESTKEY'));
-  assert.match(txt(await p.textContent('#mcAi')), /الغدا:150 جم فراخ مشوية/);
   await p.done();
 });
 
@@ -872,31 +760,6 @@ test('صفحة التقدّم: مقارنة الفترة باللي قبلها �
   await p.click('#prN [data-n="90"]'); await p.tick();
   assert.match(txt(await p.textContent('#prCmpT')), /آخر 90 يوم/);
   // من غير مفتاح: المساعد بيقول تحط المفتاح
-  assert.ok(await p.isVisible('#aiNoKey')); assert.ok(await p.isHidden('#aiF'));
-  await p.done();
-});
-
-test('المساعد الذكي: بيبعت أرقامك الحقيقية من غير المفتاح في النص، وبيعرض الرد', async () => {
-  const ls = smartData(); ls.profile.goal = { w: 85 };
-  const p = await open({ ls, ui: { ob: 1, gk: 'TESTKEY' } });
-  let req = null;
-  await p.route('https://generativelanguage.googleapis.com/**', async r => {
-    req = { key: r.request().headers()['x-goog-api-key'], body: JSON.parse(r.request().postData()) };
-    await r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ answer: 'أسبوعك **كويس**:\n- متوسطك 2000 سعر\n- كمّل' }) }] } }] }) });
-  });
-  await p.click('nav [data-t=rep]'); await p.click('#repSeg [data-s=prog]'); await p.tick(500);
-  assert.ok(await p.isVisible('#aiF'));
-  await p.click('#aiChips [data-q]'); for (let i = 0; i < 20 && !(await p.$('#aiA .aa ul')); i++) { await p.tick(200); await p.waitForTimeout(80); }
-  assert.equal(req.key, 'TESTKEY');
-  const q = req.body.contents[0].parts[0].text;
-  assert.match(q, /بالعامية المصرية/); assert.match(q, /الحرق: بالمعادلة \d+، الفعلي التقديري \d+ \(ثقة 100%/); assert.match(q, /الوزن المستهدف 85/);
-  assert.match(q, /12-20,\d+,\d+,\d+/); assert.ok(!q.includes('TESTKEY'), 'المفتاح مش لازم يبقى في النص');
-  assert.equal(req.body.generationConfig.responseSchema.properties.answer.type, 'STRING');
-  assert.equal(await p.innerHTML('#aiA .aa'), '<p>أسبوعك <b>كويس</b>:</p><ul><li>متوسطك 2000 سعر</li><li>كمّل</li></ul>');
-  // سؤال تاني: الكلام اللي فات بيتبعت معاه
-  await p.fill('#aiQ', 'طب والبروتين؟'); await p.click('#aiGo'); for (let i = 0; i < 20 && (await p.$$('#aiA .aa')).length < 2; i++) { await p.tick(200); await p.waitForTimeout(80); }
-  await p.tick(400); await p.waitForTimeout(200);
-  assert.match(req.body.contents[0].parts[0].text, /الكلام اللي فات:\nس: حلّل آخر أسبوع/);
   await p.done();
 });
 
@@ -1042,6 +905,31 @@ test('نظام 2000: هدف ثابت (من غير تمرين ولا تعويض)�
   await p.evaluate(() => { go('mp'); __glob(); }); await p.tick(); await p.click('#mpFix'); await p.tick();
   const off = await p.evaluate(() => { const x = plan(day('2026-12-21')); return { T: x.T, out: x.out, fixed: x.fixed }; });
   assert.equal(off.fixed, undefined); assert.equal(off.T, Math.max(1500, off.out - 500), 'رجع للمعادلة القديمة (الحرق + التمرين − العجز)');
+  await p.done();
+});
+
+test('التبسيط (v16): الأوزان والأيام القديمة زي ما هي، ونسخة احتياطية قبل الترقية، والأقسام المشالة مش موجودة', async () => {
+  const W = { list: [{ d: '2026-10-01', w: 97.2 }, { d: '2026-11-15', w: 95 }, { d: '2026-12-20', w: 93 }] };
+  const D1 = { date: '2026-12-20', base: 2300, ex: [{ id: 'e1', name: 'جري', min: 30, kcal: 300 }], water: 1750, items: [IT('فول مدمس', 200, 220, 'b'), IT('كشري', 400, 600, 'l')] };
+  const D0 = { date: '2026-10-01', base: 2500, ex: [], items: [IT('بيض مسلوق', 100, 155, 'b')] };
+  const ls = { profile: { ...PROFILE, smart: { base: 2350, at: '2026-12-01', chk: '2026-12-01' } }, weights: W, 'd2026-12-20': D1, 'd2026-10-01': D0 };
+  const p = await open({ ls, url: 'index.html#month' });
+  const st = await p.evaluate(() => ({ v: JSON.parse(localStorage.getItem('calories.v1')), b: JSON.parse(localStorage.getItem('calories.baks') || '[]'), h: location.hash }));
+  assert.deepEqual(st.v.weights, W, 'الأوزان اتغيرت');
+  assert.deepEqual(st.v['d2026-12-20'].items, D1.items); assert.deepEqual(st.v['d2026-12-20'].ex, D1.ex); assert.equal(st.v['d2026-12-20'].water, 1750);
+  assert.deepEqual(st.v['d2026-10-01'].items, D0.items);
+  assert.deepEqual(st.v.profile.smart, ls.profile.smart, 'بيانات الهدف الذكي القديمة لسه محفوظة');
+  assert.equal(st.b.length, 1); assert.deepEqual(JSON.parse(st.b[0].data).weights, W, 'النسخة الاحتياطية فيها الأوزان');
+  assert.equal(st.h, '#day', 'رابط قسم مشال بيرجع لليوم');
+  for (const id of ['mealBox', 'ciCard', 'tips', 'streak', 'qtW', 's-month', 's-year', 's-cmp', 's-rev', 's-exr', 's-lib', 'xpCi', 'aiF']) assert.equal(await p.$('#' + id), null, id);
+  assert.deepEqual(await p.$$eval('#repSeg button', a => a.map(b => b.textContent)), ['أسبوع', 'الحرق', 'التقدّم']);
+  assert.deepEqual(await p.$$eval('#discSeg button', a => a.map(b => b.textContent)), ['نظام 2000', 'وصفات', 'حديد']);
+  // كل تبويب باقي بيفتح من غير أخطاء، والسعرات والوزن بيظهروا
+  for (const t of ['week', 'xp', 'prog', 'mp', 'rec', 'gym', 'me', 'day']) { await p.evaluate(t => go(t), t); await p.tick(); }
+  await p.click('#dPrev'); await p.tick();
+  assert.equal((await items(p)).length, 2);
+  await p.evaluate(() => go('me')); await p.tick();
+  assert.equal(await p.$$eval('#wList li', a => a.filter(x => x.querySelector('[data-w]')).length), 3);
   await p.done();
 });
 
