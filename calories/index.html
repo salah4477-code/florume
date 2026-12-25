@@ -372,6 +372,7 @@ details.more summary::after{color:var(--pri)}
 .ring .tk{stroke:rgba(255,255,255,.05);stroke-width:1;fill:none}
 .ctr small{color:var(--hero-mut);font-size:var(--fs-sm)}
 .ctr b{font-size:clamp(32px,9vw,42px);font-weight:700;color:var(--hero-ink)}
+.ctr small.en{font-size:11px;letter-spacing:.6px;opacity:.75;margin-top:1px}
 .hs{gap:var(--sp-3)}
 .hs>div{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:var(--r-md);padding:10px 12px}
 .hs span{color:var(--hero-mut);font-size:var(--fs-xs);display:flex!important;align-items:center;gap:6px}
@@ -580,7 +581,7 @@ try{const u=JSON.parse(localStorage.getItem('calories.ui'))||{};if(u.theme&&u.th
 <div class="strip" id="strip"></div>
 <div class="hero">
 <div class="ring" id="ring"><svg viewBox="0 0 120 120"><defs><linearGradient id="rgG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#35C99A"/><stop offset="1" stop-color="#2BB3B0"/></linearGradient></defs><circle class="tk" cx="60" cy="60" r="43"/><circle class="trk" cx="60" cy="60" r="52"/><circle class="val" id="rg" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
-<div class="ctr"><small id="gLeftL">فاضلك</small><b id="gLeft">0</b><small>سعر</small></div></div>
+<div class="ctr"><small id="gLeftL">معاك</small><b id="gLeft">0</b><small>سعر حراري</small><small class="en" lang="en" dir="ltr">kcal</small></div></div>
 <div class="hs">
 <div><span>الهدف</span><b id="gT">0</b></div>
 <div><span>أكلت</span><b class="in" id="dIn">0</b></div>
@@ -1174,7 +1175,7 @@ function renderDay(){
   $('gDef').textContent=fmt(prof().def);
   $('gT').textContent=fmt(pl.T);
   const left=pl.T-i;
-  $('gLeftL').textContent=left>=0?'فاضلك':'زيادة';
+  $('gLeftL').textContent=left>=0?'معاك':'زيادة';
   $('gLeft').textContent=fmt(Math.abs(left));
   $('ring').classList.toggle('over',left<0);
   $('rg').style.strokeDashoffset=326.7*(1-Math.min(1,pl.T?i/pl.T:0));
